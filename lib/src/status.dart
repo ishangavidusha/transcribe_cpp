@@ -34,7 +34,15 @@ enum TranscribeStatus {
   /// Decode started repeating the same tokens and was stopped (engine
   /// 0.3.0+). One copy of the repeat is kept and the partial transcript is
   /// readable, but audio after the loop was never decoded.
-  outputRepetition(19);
+  outputRepetition(19),
+
+  /// The model does not do the job asked of it: for example a voice-detection,
+  /// turn or speaker model opened for transcription (engine 0.6.0+).
+  unsupportedRole(20),
+
+  /// The audio is shorter than the job's minimum. Nothing was computed
+  /// (engine 0.6.0+).
+  inputTooShort(21);
 
   const TranscribeStatus(this.code);
 
