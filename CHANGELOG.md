@@ -4,6 +4,31 @@ All notable changes to this package are documented here. This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while the version
 is below `1.0.0`, a `0.x.0` bump may break the API and a `0.x.y` bump may not.
 
+## 0.2.0 — 2026-12-13
+
+### Changed
+
+- The speech engine is now transcribe.cpp 0.6.0 (was 0.3.1), on iOS and
+  Android. Transcripts are as accurate as before, and as fast.
+- The engine now reads a model straight from its file instead of copying it
+  into the app's memory, on the CPU and on Apple GPUs. The operating system
+  can reclaim those pages under pressure, which makes the app less likely to
+  be closed for using too much memory with a large model loaded.
+- The catalogue lists 66 models (was 58). New: Parakeet Ultra, Nemotron
+  Unified and Orukeet (25 European languages, about 485 MB at `Q4_K_M`),
+  Cohere Transcribe 2.0 Nano (14 languages, 335 MB), GigaAM v4 and GigaAM
+  Multilingual, Multitalker Parakeet and MOSS Transcribe Diarize.
+- Upstream re-converted the files of some models, among them the Moonshine
+  language models, Fun-ASR and Whisper large-v3-turbo. Their ids are
+  unchanged, but an app that installed one before reports it as not
+  installed, and `ensure` downloads the new file.
+
+### Breaking
+
+- `TranscribeStatus` has two new values, `unsupportedRole` (a model opened
+  for a job it does not do) and `inputTooShort`. A `switch` over
+  `TranscribeStatus` without a default case must handle them.
+
 ## 0.1.4 — 2026-11-07
 
 ### Changed
