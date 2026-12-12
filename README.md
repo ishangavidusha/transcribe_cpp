@@ -97,8 +97,8 @@ start:
 
 \* LibriSpeech test-clean (English), from the models' published benchmarks.
 
-The catalogue has 58 models in all, from Whisper, Parakeet, Canary,
-Moonshine, SenseVoice, Qwen3-ASR and other families: every model
+The catalogue has 66 models in all, from Whisper, Parakeet, Canary,
+Moonshine, Cohere Transcribe, SenseVoice, Qwen3-ASR and other families: every model
 [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) publishes up
 to 1 GB.
 

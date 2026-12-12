@@ -50,7 +50,7 @@ tool/fetch_ios_engine.sh
 
 # Android: built from a transcribe.cpp checkout at the pinned tag, with the
 # NDK and CMake versions named at the top of the script.
-git clone --branch v0.3.1 --depth 1 https://github.com/handy-computer/transcribe.cpp ../transcribe.cpp
+git clone --branch v0.6.0 --depth 1 https://github.com/handy-computer/transcribe.cpp ../transcribe.cpp
 tool/build_android.sh ../transcribe.cpp
 ```
 

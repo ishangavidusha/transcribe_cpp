@@ -402,6 +402,21 @@ class TranscribeBindings {
   late final _transcribe_capabilities_init = _transcribe_capabilities_initPtr
       .asFunction<void Function(ffi.Pointer<transcribe_capabilities>)>();
 
+  /// Bitmask of transcribe_role values the loaded model serves. Fixed at load
+  /// and never changes for the model's lifetime. Returns 0 for NULL. Entry
+  /// points that need a role the model lacks return
+  /// TRANSCRIBE_ERR_UNSUPPORTED_ROLE.
+  int transcribe_model_roles(ffi.Pointer<transcribe_model> model) {
+    return _transcribe_model_roles(model);
+  }
+
+  late final _transcribe_model_rolesPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Uint32 Function(ffi.Pointer<transcribe_model>)>
+      >('transcribe_model_roles');
+  late final _transcribe_model_roles = _transcribe_model_rolesPtr
+      .asFunction<int Function(ffi.Pointer<transcribe_model>)>();
+
   /// Read model capabilities into caller-owned storage. The caller initializes
   /// *out_caps via transcribe_capabilities_init() (zero-fill); the library
   /// writes only the fields that fit and leaves tail bytes beyond the caller's
@@ -530,7 +545,11 @@ class TranscribeBindings {
         )
       >();
 
-  /// Load a GGUF model from disk.
+  /// Load a GGUF model or a supported whisper.cpp Whisper/Silero .bin from
+  /// disk. Format is detected from the file header, not the extension. Silero
+  /// binary support is limited to published 16 kHz v5.1.2 and v6.2.0 weights;
+  /// inference retains upstream Silero behavior. See docs/vad.md for scope and
+  /// usage.
   transcribe_status transcribe_model_load_file(
     ffi.Pointer<ffi.Char> path,
     ffi.Pointer<transcribe_model_load_params> params,
@@ -1351,10 +1370,10 @@ class TranscribeBindings {
   /// when: - no successful run has happened on this session yet, or - the
   /// caller passed an explicit `params->language` hint (the library does not
   /// echo hints back through this field; callers already know what they asked
-  /// for), or - the model does not support language detection (English-only
-  /// Whispers, families without an LID head), or - the family's LID head
-  /// produced a non-language sentinel for this audio (e.g. SenseVoice's
-  /// <|nospeech|>).
+  /// for), or - the model does not report a detected language (English-only
+  /// Whispers, families without an LID head or language tags, even when
+  /// supports_language_detect is true), or - the family's LID head produced a
+  /// non-language sentinel for this audio (e.g. SenseVoice's <|nospeech|>).
   ffi.Pointer<ffi.Char> transcribe_detected_language(
     ffi.Pointer<transcribe_session> session,
   ) {
@@ -1908,6 +1927,792 @@ class TranscribeBindings {
         )
       >();
 
+  void transcribe_diarize_info_init(ffi.Pointer<transcribe_diarize_info> out) {
+    return _transcribe_diarize_info_init(out);
+  }
+
+  late final _transcribe_diarize_info_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_diarize_info>)
+        >
+      >('transcribe_diarize_info_init');
+  late final _transcribe_diarize_info_init = _transcribe_diarize_info_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_diarize_info>)>();
+
+  void transcribe_diarize_session_params_init(
+    ffi.Pointer<transcribe_diarize_session_params> params,
+  ) {
+    return _transcribe_diarize_session_params_init(params);
+  }
+
+  late final _transcribe_diarize_session_params_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_diarize_session_params>)
+        >
+      >('transcribe_diarize_session_params_init');
+  late final _transcribe_diarize_session_params_init =
+      _transcribe_diarize_session_params_initPtr
+          .asFunction<
+            void Function(ffi.Pointer<transcribe_diarize_session_params>)
+          >();
+
+  void transcribe_diarize_params_init(
+    ffi.Pointer<transcribe_diarize_params> params,
+  ) {
+    return _transcribe_diarize_params_init(params);
+  }
+
+  late final _transcribe_diarize_params_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_diarize_params>)
+        >
+      >('transcribe_diarize_params_init');
+  late final _transcribe_diarize_params_init =
+      _transcribe_diarize_params_initPtr
+          .asFunction<void Function(ffi.Pointer<transcribe_diarize_params>)>();
+
+  void transcribe_diarize_result_init(
+    ffi.Pointer<transcribe_diarize_result> out,
+  ) {
+    return _transcribe_diarize_result_init(out);
+  }
+
+  late final _transcribe_diarize_result_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_diarize_result>)
+        >
+      >('transcribe_diarize_result_init');
+  late final _transcribe_diarize_result_init =
+      _transcribe_diarize_result_initPtr
+          .asFunction<void Function(ffi.Pointer<transcribe_diarize_result>)>();
+
+  /// UNSUPPORTED_ROLE when the model does not serve TRANSCRIBE_ROLE_DIARIZE.
+  transcribe_status transcribe_diarize_get_info(
+    ffi.Pointer<transcribe_model> model,
+    ffi.Pointer<transcribe_diarize_info> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_diarize_get_info(model, out),
+    );
+  }
+
+  late final _transcribe_diarize_get_infoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Pointer<transcribe_diarize_info>,
+          )
+        >
+      >('transcribe_diarize_get_info');
+  late final _transcribe_diarize_get_info = _transcribe_diarize_get_infoPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_model>,
+          ffi.Pointer<transcribe_diarize_info>,
+        )
+      >();
+
+  /// params may be NULL for defaults. UNSUPPORTED_ROLE when the model does not
+  /// serve TRANSCRIBE_ROLE_DIARIZE. On failure *out_session is NULL.
+  transcribe_status transcribe_diarize_session_init(
+    ffi.Pointer<transcribe_model> model,
+    ffi.Pointer<transcribe_diarize_session_params> params,
+    ffi.Pointer<ffi.Pointer<transcribe_diarize_session>> out_session,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_diarize_session_init(model, params, out_session),
+    );
+  }
+
+  late final _transcribe_diarize_session_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Pointer<transcribe_diarize_session_params>,
+            ffi.Pointer<ffi.Pointer<transcribe_diarize_session>>,
+          )
+        >
+      >('transcribe_diarize_session_init');
+  late final _transcribe_diarize_session_init =
+      _transcribe_diarize_session_initPtr
+          .asFunction<
+            int Function(
+              ffi.Pointer<transcribe_model>,
+              ffi.Pointer<transcribe_diarize_session_params>,
+              ffi.Pointer<ffi.Pointer<transcribe_diarize_session>>,
+            )
+          >();
+
+  /// NULL is a no-op.
+  void transcribe_diarize_session_free(
+    ffi.Pointer<transcribe_diarize_session> session,
+  ) {
+    return _transcribe_diarize_session_free(session);
+  }
+
+  late final _transcribe_diarize_session_freePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_diarize_session>)
+        >
+      >('transcribe_diarize_session_free');
+  late final _transcribe_diarize_session_free =
+      _transcribe_diarize_session_freePtr
+          .asFunction<void Function(ffi.Pointer<transcribe_diarize_session>)>();
+
+  /// Polled during a run, feed or flush; true stops it with ABORTED.
+  void transcribe_diarize_set_abort_callback(
+    ffi.Pointer<transcribe_diarize_session> session,
+    transcribe_abort_callback cb,
+    ffi.Pointer<ffi.Void> user_data,
+  ) {
+    return _transcribe_diarize_set_abort_callback(session, cb, user_data);
+  }
+
+  late final _transcribe_diarize_set_abort_callbackPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Pointer<transcribe_diarize_session>,
+            transcribe_abort_callback,
+            ffi.Pointer<ffi.Void>,
+          )
+        >
+      >('transcribe_diarize_set_abort_callback');
+  late final _transcribe_diarize_set_abort_callback =
+      _transcribe_diarize_set_abort_callbackPtr
+          .asFunction<
+            void Function(
+              ffi.Pointer<transcribe_diarize_session>,
+              transcribe_abort_callback,
+              ffi.Pointer<ffi.Void>,
+            )
+          >();
+
+  /// Diarize one recording: 16 kHz mono float32 PCM, every sample finite.
+  /// params may be NULL for defaults. Replaces the previous result and ends a
+  /// live stream. Malformed input (NULL pointers, n_samples <= 0, NaN / Inf, a
+  /// bad extension) is rejected before either is touched.
+  transcribe_status transcribe_diarize_run(
+    ffi.Pointer<transcribe_diarize_session> session,
+    ffi.Pointer<ffi.Float> pcm,
+    int n_samples,
+    ffi.Pointer<transcribe_diarize_params> params,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_diarize_run(session, pcm, n_samples, params),
+    );
+  }
+
+  late final _transcribe_diarize_runPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_diarize_session>,
+            ffi.Pointer<ffi.Float>,
+            ffi.Int,
+            ffi.Pointer<transcribe_diarize_params>,
+          )
+        >
+      >('transcribe_diarize_run');
+  late final _transcribe_diarize_run = _transcribe_diarize_runPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_diarize_session>,
+          ffi.Pointer<ffi.Float>,
+          int,
+          ffi.Pointer<transcribe_diarize_params>,
+        )
+      >();
+
+  /// Start a stream (required before feed); params as for run, NULL = defaults.
+  /// The default preset is the offline one: pass a low-latency preset for live
+  /// use. Ends any live stream and clears the result; invalid params change
+  /// nothing.
+  transcribe_status transcribe_diarize_stream_begin(
+    ffi.Pointer<transcribe_diarize_session> session,
+    ffi.Pointer<transcribe_diarize_params> params,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_diarize_stream_begin(session, params),
+    );
+  }
+
+  late final _transcribe_diarize_stream_beginPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_diarize_session>,
+            ffi.Pointer<transcribe_diarize_params>,
+          )
+        >
+      >('transcribe_diarize_stream_begin');
+  late final _transcribe_diarize_stream_begin =
+      _transcribe_diarize_stream_beginPtr
+          .asFunction<
+            int Function(
+              ffi.Pointer<transcribe_diarize_session>,
+              ffi.Pointer<transcribe_diarize_params>,
+            )
+          >();
+
+  /// Append 16 kHz mono float audio (n_samples >= 0) and run every chunk whose
+  /// window is complete. The segments become every turn since begin; only open
+  /// ones (t1_ms == processed_ms) may still change. INVALID_ARG without a live
+  /// stream; invalid input changes nothing; abort or an error ends the stream.
+  transcribe_status transcribe_diarize_stream_feed(
+    ffi.Pointer<transcribe_diarize_session> session,
+    ffi.Pointer<ffi.Float> pcm,
+    int n_samples,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_diarize_stream_feed(session, pcm, n_samples),
+    );
+  }
+
+  late final _transcribe_diarize_stream_feedPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_diarize_session>,
+            ffi.Pointer<ffi.Float>,
+            ffi.Int,
+          )
+        >
+      >('transcribe_diarize_stream_feed');
+  late final _transcribe_diarize_stream_feed =
+      _transcribe_diarize_stream_feedPtr
+          .asFunction<
+            int Function(
+              ffi.Pointer<transcribe_diarize_session>,
+              ffi.Pointer<ffi.Float>,
+              int,
+            )
+          >();
+
+  /// Process the rest, close open turns and end the stream: the segments then
+  /// equal transcribe_diarize_run on all fed audio (under 160 samples flushes
+  /// to none; run rejects that). INVALID_ARG without a live stream.
+  transcribe_status transcribe_diarize_stream_flush(
+    ffi.Pointer<transcribe_diarize_session> session,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_diarize_stream_flush(session),
+    );
+  }
+
+  late final _transcribe_diarize_stream_flushPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(ffi.Pointer<transcribe_diarize_session>)
+        >
+      >('transcribe_diarize_stream_flush');
+  late final _transcribe_diarize_stream_flush =
+      _transcribe_diarize_stream_flushPtr
+          .asFunction<int Function(ffi.Pointer<transcribe_diarize_session>)>();
+
+  /// End the stream, drop pending audio, keep the last result. NULL or no live
+  /// stream: no-op.
+  void transcribe_diarize_stream_reset(
+    ffi.Pointer<transcribe_diarize_session> session,
+  ) {
+    return _transcribe_diarize_stream_reset(session);
+  }
+
+  late final _transcribe_diarize_stream_resetPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_diarize_session>)
+        >
+      >('transcribe_diarize_stream_reset');
+  late final _transcribe_diarize_stream_reset =
+      _transcribe_diarize_stream_resetPtr
+          .asFunction<void Function(ffi.Pointer<transcribe_diarize_session>)>();
+
+  /// Empty before any call and after one that failed past validation.
+  transcribe_status transcribe_diarize_get_result(
+    ffi.Pointer<transcribe_diarize_session> session,
+    ffi.Pointer<transcribe_diarize_result> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_diarize_get_result(session, out),
+    );
+  }
+
+  late final _transcribe_diarize_get_resultPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_diarize_session>,
+            ffi.Pointer<transcribe_diarize_result>,
+          )
+        >
+      >('transcribe_diarize_get_result');
+  late final _transcribe_diarize_get_result = _transcribe_diarize_get_resultPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_diarize_session>,
+          ffi.Pointer<transcribe_diarize_result>,
+        )
+      >();
+
+  /// Speaker segments of the last run, begin, feed or flush, grouped by speaker
+  /// and time-ordered within a speaker; segments of different speakers may
+  /// overlap. 0 before any call, and 0 after one that passed input validation
+  /// but then failed. An out-of-range index returns OK with a zeroed row.
+  int transcribe_diarize_n_segments(
+    ffi.Pointer<transcribe_diarize_session> session,
+  ) {
+    return _transcribe_diarize_n_segments(session);
+  }
+
+  late final _transcribe_diarize_n_segmentsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Int Function(ffi.Pointer<transcribe_diarize_session>)
+        >
+      >('transcribe_diarize_n_segments');
+  late final _transcribe_diarize_n_segments = _transcribe_diarize_n_segmentsPtr
+      .asFunction<int Function(ffi.Pointer<transcribe_diarize_session>)>();
+
+  transcribe_status transcribe_diarize_get_segment(
+    ffi.Pointer<transcribe_diarize_session> session,
+    int i,
+    ffi.Pointer<transcribe_speaker_segment> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_diarize_get_segment(session, i, out),
+    );
+  }
+
+  late final _transcribe_diarize_get_segmentPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_diarize_session>,
+            ffi.Int,
+            ffi.Pointer<transcribe_speaker_segment>,
+          )
+        >
+      >('transcribe_diarize_get_segment');
+  late final _transcribe_diarize_get_segment =
+      _transcribe_diarize_get_segmentPtr
+          .asFunction<
+            int Function(
+              ffi.Pointer<transcribe_diarize_session>,
+              int,
+              ffi.Pointer<transcribe_speaker_segment>,
+            )
+          >();
+
+  /// load_ms plus the stage times of the last run, begin, feed or flush.
+  transcribe_status transcribe_diarize_get_timings(
+    ffi.Pointer<transcribe_diarize_session> session,
+    ffi.Pointer<transcribe_timings> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_diarize_get_timings(session, out),
+    );
+  }
+
+  late final _transcribe_diarize_get_timingsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_diarize_session>,
+            ffi.Pointer<transcribe_timings>,
+          )
+        >
+      >('transcribe_diarize_get_timings');
+  late final _transcribe_diarize_get_timings =
+      _transcribe_diarize_get_timingsPtr
+          .asFunction<
+            int Function(
+              ffi.Pointer<transcribe_diarize_session>,
+              ffi.Pointer<transcribe_timings>,
+            )
+          >();
+
+  void transcribe_langid_info_init(ffi.Pointer<transcribe_langid_info> out) {
+    return _transcribe_langid_info_init(out);
+  }
+
+  late final _transcribe_langid_info_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_langid_info>)
+        >
+      >('transcribe_langid_info_init');
+  late final _transcribe_langid_info_init = _transcribe_langid_info_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_langid_info>)>();
+
+  void transcribe_langid_session_params_init(
+    ffi.Pointer<transcribe_langid_session_params> params,
+  ) {
+    return _transcribe_langid_session_params_init(params);
+  }
+
+  late final _transcribe_langid_session_params_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_langid_session_params>)
+        >
+      >('transcribe_langid_session_params_init');
+  late final _transcribe_langid_session_params_init =
+      _transcribe_langid_session_params_initPtr
+          .asFunction<
+            void Function(ffi.Pointer<transcribe_langid_session_params>)
+          >();
+
+  void transcribe_langid_params_init(
+    ffi.Pointer<transcribe_langid_params> params,
+  ) {
+    return _transcribe_langid_params_init(params);
+  }
+
+  late final _transcribe_langid_params_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_langid_params>)
+        >
+      >('transcribe_langid_params_init');
+  late final _transcribe_langid_params_init = _transcribe_langid_params_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_langid_params>)>();
+
+  void transcribe_langid_result_init(
+    ffi.Pointer<transcribe_langid_result> out,
+  ) {
+    return _transcribe_langid_result_init(out);
+  }
+
+  late final _transcribe_langid_result_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_langid_result>)
+        >
+      >('transcribe_langid_result_init');
+  late final _transcribe_langid_result_init = _transcribe_langid_result_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_langid_result>)>();
+
+  void transcribe_langid_candidate_init(
+    ffi.Pointer<transcribe_langid_candidate> out,
+  ) {
+    return _transcribe_langid_candidate_init(out);
+  }
+
+  late final _transcribe_langid_candidate_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_langid_candidate>)
+        >
+      >('transcribe_langid_candidate_init');
+  late final _transcribe_langid_candidate_init =
+      _transcribe_langid_candidate_initPtr
+          .asFunction<
+            void Function(ffi.Pointer<transcribe_langid_candidate>)
+          >();
+
+  /// UNSUPPORTED_ROLE when the model does not serve TRANSCRIBE_ROLE_LANGID.
+  transcribe_status transcribe_langid_get_info(
+    ffi.Pointer<transcribe_model> model,
+    ffi.Pointer<transcribe_langid_info> out,
+  ) {
+    return transcribe_status.fromValue(_transcribe_langid_get_info(model, out));
+  }
+
+  late final _transcribe_langid_get_infoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Pointer<transcribe_langid_info>,
+          )
+        >
+      >('transcribe_langid_get_info');
+  late final _transcribe_langid_get_info = _transcribe_langid_get_infoPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_model>,
+          ffi.Pointer<transcribe_langid_info>,
+        )
+      >();
+
+  /// The label table. Code and name of label i, or NULL when i is out of range
+  /// or the model does not serve TRANSCRIBE_ROLE_LANGID; model-owned.
+  ffi.Pointer<ffi.Char> transcribe_langid_label_code(
+    ffi.Pointer<transcribe_model> model,
+    int i,
+  ) {
+    return _transcribe_langid_label_code(model, i);
+  }
+
+  late final _transcribe_langid_label_codePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<ffi.Char> Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Int32,
+          )
+        >
+      >('transcribe_langid_label_code');
+  late final _transcribe_langid_label_code = _transcribe_langid_label_codePtr
+      .asFunction<
+        ffi.Pointer<ffi.Char> Function(ffi.Pointer<transcribe_model>, int)
+      >();
+
+  ffi.Pointer<ffi.Char> transcribe_langid_label_name(
+    ffi.Pointer<transcribe_model> model,
+    int i,
+  ) {
+    return _transcribe_langid_label_name(model, i);
+  }
+
+  late final _transcribe_langid_label_namePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<ffi.Char> Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Int32,
+          )
+        >
+      >('transcribe_langid_label_name');
+  late final _transcribe_langid_label_name = _transcribe_langid_label_namePtr
+      .asFunction<
+        ffi.Pointer<ffi.Char> Function(ffi.Pointer<transcribe_model>, int)
+      >();
+
+  /// Index of a code or alias ("he" and "iw" name the same label), or -1.
+  int transcribe_langid_label_index(
+    ffi.Pointer<transcribe_model> model,
+    ffi.Pointer<ffi.Char> code_or_alias,
+  ) {
+    return _transcribe_langid_label_index(model, code_or_alias);
+  }
+
+  late final _transcribe_langid_label_indexPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Int32 Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Pointer<ffi.Char>,
+          )
+        >
+      >('transcribe_langid_label_index');
+  late final _transcribe_langid_label_index = _transcribe_langid_label_indexPtr
+      .asFunction<
+        int Function(ffi.Pointer<transcribe_model>, ffi.Pointer<ffi.Char>)
+      >();
+
+  /// params may be NULL for defaults. UNSUPPORTED_ROLE when the model does not
+  /// serve TRANSCRIBE_ROLE_LANGID. On failure *out_session is NULL.
+  transcribe_status transcribe_langid_session_init(
+    ffi.Pointer<transcribe_model> model,
+    ffi.Pointer<transcribe_langid_session_params> params,
+    ffi.Pointer<ffi.Pointer<transcribe_langid_session>> out_session,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_langid_session_init(model, params, out_session),
+    );
+  }
+
+  late final _transcribe_langid_session_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Pointer<transcribe_langid_session_params>,
+            ffi.Pointer<ffi.Pointer<transcribe_langid_session>>,
+          )
+        >
+      >('transcribe_langid_session_init');
+  late final _transcribe_langid_session_init =
+      _transcribe_langid_session_initPtr
+          .asFunction<
+            int Function(
+              ffi.Pointer<transcribe_model>,
+              ffi.Pointer<transcribe_langid_session_params>,
+              ffi.Pointer<ffi.Pointer<transcribe_langid_session>>,
+            )
+          >();
+
+  /// NULL is a no-op.
+  void transcribe_langid_session_free(
+    ffi.Pointer<transcribe_langid_session> session,
+  ) {
+    return _transcribe_langid_session_free(session);
+  }
+
+  late final _transcribe_langid_session_freePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_langid_session>)
+        >
+      >('transcribe_langid_session_free');
+  late final _transcribe_langid_session_free =
+      _transcribe_langid_session_freePtr
+          .asFunction<void Function(ffi.Pointer<transcribe_langid_session>)>();
+
+  /// Polled during a run; returning true stops it with TRANSCRIBE_ERR_ABORTED.
+  void transcribe_langid_set_abort_callback(
+    ffi.Pointer<transcribe_langid_session> session,
+    transcribe_abort_callback cb,
+    ffi.Pointer<ffi.Void> user_data,
+  ) {
+    return _transcribe_langid_set_abort_callback(session, cb, user_data);
+  }
+
+  late final _transcribe_langid_set_abort_callbackPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Pointer<transcribe_langid_session>,
+            transcribe_abort_callback,
+            ffi.Pointer<ffi.Void>,
+          )
+        >
+      >('transcribe_langid_set_abort_callback');
+  late final _transcribe_langid_set_abort_callback =
+      _transcribe_langid_set_abort_callbackPtr
+          .asFunction<
+            void Function(
+              ffi.Pointer<transcribe_langid_session>,
+              transcribe_abort_callback,
+              ffi.Pointer<ffi.Void>,
+            )
+          >();
+
+  /// Identify the language of one clip: 16 kHz mono float32 PCM, every sample
+  /// finite. params may be NULL for defaults. Input longer than
+  /// transcribe_langid_info::max_audio_ms is scored on its first max_audio_ms
+  /// (no error). Every allowed label is ranked. Replaces the previous result.
+  /// Malformed input (NULL pointers, n_samples <= 0, NaN / Inf, a bad allowed
+  /// list, an unknown code, scored audio shorter than min_audio_ms) returns an
+  /// error before the previous result is touched.
+  transcribe_status transcribe_langid_run(
+    ffi.Pointer<transcribe_langid_session> session,
+    ffi.Pointer<ffi.Float> pcm,
+    int n_samples,
+    ffi.Pointer<transcribe_langid_params> params,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_langid_run(session, pcm, n_samples, params),
+    );
+  }
+
+  late final _transcribe_langid_runPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_langid_session>,
+            ffi.Pointer<ffi.Float>,
+            ffi.Int,
+            ffi.Pointer<transcribe_langid_params>,
+          )
+        >
+      >('transcribe_langid_run');
+  late final _transcribe_langid_run = _transcribe_langid_runPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_langid_session>,
+          ffi.Pointer<ffi.Float>,
+          int,
+          ffi.Pointer<transcribe_langid_params>,
+        )
+      >();
+
+  /// The last run's summary. Zeroed before any run and after a run that passed
+  /// input validation but then failed (aborted, backend error).
+  transcribe_status transcribe_langid_get_result(
+    ffi.Pointer<transcribe_langid_session> session,
+    ffi.Pointer<transcribe_langid_result> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_langid_get_result(session, out),
+    );
+  }
+
+  late final _transcribe_langid_get_resultPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_langid_session>,
+            ffi.Pointer<transcribe_langid_result>,
+          )
+        >
+      >('transcribe_langid_get_result');
+  late final _transcribe_langid_get_result = _transcribe_langid_get_resultPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_langid_session>,
+          ffi.Pointer<transcribe_langid_result>,
+        )
+      >();
+
+  /// Candidate i of the last run, ranked by p (descending; ties keep label
+  /// order). An out-of-range index returns OK with a zeroed row (code NULL).
+  transcribe_status transcribe_langid_get_candidate(
+    ffi.Pointer<transcribe_langid_session> session,
+    int i,
+    ffi.Pointer<transcribe_langid_candidate> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_langid_get_candidate(session, i, out),
+    );
+  }
+
+  late final _transcribe_langid_get_candidatePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_langid_session>,
+            ffi.Int,
+            ffi.Pointer<transcribe_langid_candidate>,
+          )
+        >
+      >('transcribe_langid_get_candidate');
+  late final _transcribe_langid_get_candidate =
+      _transcribe_langid_get_candidatePtr
+          .asFunction<
+            int Function(
+              ffi.Pointer<transcribe_langid_session>,
+              int,
+              ffi.Pointer<transcribe_langid_candidate>,
+            )
+          >();
+
+  /// load_ms plus the last run's stage times (mel_ms, encode_ms).
+  transcribe_status transcribe_langid_get_timings(
+    ffi.Pointer<transcribe_langid_session> session,
+    ffi.Pointer<transcribe_timings> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_langid_get_timings(session, out),
+    );
+  }
+
+  late final _transcribe_langid_get_timingsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_langid_session>,
+            ffi.Pointer<transcribe_timings>,
+          )
+        >
+      >('transcribe_langid_get_timings');
+  late final _transcribe_langid_get_timings = _transcribe_langid_get_timingsPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_langid_session>,
+          ffi.Pointer<transcribe_timings>,
+        )
+      >();
+
   /// Fills ext.size/kind and min_decode_interval_ms = -1 (family default).
   void transcribe_moonshine_streaming_stream_ext_init(
     ffi.Pointer<transcribe_moonshine_streaming_stream_ext> ext,
@@ -1929,6 +2734,25 @@ class TranscribeBindings {
             void Function(
               ffi.Pointer<transcribe_moonshine_streaming_stream_ext>,
             )
+          >();
+
+  /// Fills ext.size/kind and preset = DEFAULT.
+  void transcribe_nemotron3_diar_diarize_ext_init(
+    ffi.Pointer<transcribe_nemotron3_diar_diarize_ext> ext,
+  ) {
+    return _transcribe_nemotron3_diar_diarize_ext_init(ext);
+  }
+
+  late final _transcribe_nemotron3_diar_diarize_ext_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_nemotron3_diar_diarize_ext>)
+        >
+      >('transcribe_nemotron3_diar_diarize_ext_init');
+  late final _transcribe_nemotron3_diar_diarize_ext_init =
+      _transcribe_nemotron3_diar_diarize_ext_initPtr
+          .asFunction<
+            void Function(ffi.Pointer<transcribe_nemotron3_diar_diarize_ext>)
           >();
 
   /// Fills ext.size/kind and att_context_right = -1 (model default).
@@ -1971,24 +2795,816 @@ class TranscribeBindings {
             void Function(ffi.Pointer<transcribe_parakeet_buffered_stream_ext>)
           >();
 
-  /// Fills ext.size/kind and preset = DEFAULT (GGUF-shipped cfg).
-  void transcribe_sortformer_stream_ext_init(
-    ffi.Pointer<transcribe_sortformer_stream_ext> ext,
+  /// Fills ext.size/kind and preset = DEFAULT.
+  void transcribe_sortformer_diarize_ext_init(
+    ffi.Pointer<transcribe_sortformer_diarize_ext> ext,
   ) {
-    return _transcribe_sortformer_stream_ext_init(ext);
+    return _transcribe_sortformer_diarize_ext_init(ext);
   }
 
-  late final _transcribe_sortformer_stream_ext_initPtr =
+  late final _transcribe_sortformer_diarize_ext_initPtr =
       _lookup<
         ffi.NativeFunction<
-          ffi.Void Function(ffi.Pointer<transcribe_sortformer_stream_ext>)
+          ffi.Void Function(ffi.Pointer<transcribe_sortformer_diarize_ext>)
         >
-      >('transcribe_sortformer_stream_ext_init');
-  late final _transcribe_sortformer_stream_ext_init =
-      _transcribe_sortformer_stream_ext_initPtr
+      >('transcribe_sortformer_diarize_ext_init');
+  late final _transcribe_sortformer_diarize_ext_init =
+      _transcribe_sortformer_diarize_ext_initPtr
           .asFunction<
-            void Function(ffi.Pointer<transcribe_sortformer_stream_ext>)
+            void Function(ffi.Pointer<transcribe_sortformer_diarize_ext>)
           >();
+
+  /// Call each struct's init function before using it.
+  void transcribe_turn_info_init(ffi.Pointer<transcribe_turn_info> out) {
+    return _transcribe_turn_info_init(out);
+  }
+
+  late final _transcribe_turn_info_initPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Void Function(ffi.Pointer<transcribe_turn_info>)>
+      >('transcribe_turn_info_init');
+  late final _transcribe_turn_info_init = _transcribe_turn_info_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_turn_info>)>();
+
+  void transcribe_turn_session_params_init(
+    ffi.Pointer<transcribe_turn_session_params> params,
+  ) {
+    return _transcribe_turn_session_params_init(params);
+  }
+
+  late final _transcribe_turn_session_params_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_turn_session_params>)
+        >
+      >('transcribe_turn_session_params_init');
+  late final _transcribe_turn_session_params_init =
+      _transcribe_turn_session_params_initPtr
+          .asFunction<
+            void Function(ffi.Pointer<transcribe_turn_session_params>)
+          >();
+
+  /// Clear the struct and set the default settings documented above.
+  void transcribe_turn_params_init(ffi.Pointer<transcribe_turn_params> params) {
+    return _transcribe_turn_params_init(params);
+  }
+
+  late final _transcribe_turn_params_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_turn_params>)
+        >
+      >('transcribe_turn_params_init');
+  late final _transcribe_turn_params_init = _transcribe_turn_params_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_turn_params>)>();
+
+  void transcribe_turn_result_init(ffi.Pointer<transcribe_turn_result> out) {
+    return _transcribe_turn_result_init(out);
+  }
+
+  late final _transcribe_turn_result_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_turn_result>)
+        >
+      >('transcribe_turn_result_init');
+  late final _transcribe_turn_result_init = _transcribe_turn_result_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_turn_result>)>();
+
+  /// Get what the model needs and supports. Returns UNSUPPORTED_ROLE if the
+  /// model cannot detect turn ends.
+  transcribe_status transcribe_turn_get_info(
+    ffi.Pointer<transcribe_model> model,
+    ffi.Pointer<transcribe_turn_info> out,
+  ) {
+    return transcribe_status.fromValue(_transcribe_turn_get_info(model, out));
+  }
+
+  late final _transcribe_turn_get_infoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Pointer<transcribe_turn_info>,
+          )
+        >
+      >('transcribe_turn_get_info');
+  late final _transcribe_turn_get_info = _transcribe_turn_get_infoPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_model>,
+          ffi.Pointer<transcribe_turn_info>,
+        )
+      >();
+
+  /// Create a session for processing audio. NULL params uses defaults. Returns
+  /// UNSUPPORTED_ROLE if the model cannot detect turn ends. On failure,
+  /// *out_session is NULL.
+  transcribe_status transcribe_turn_session_init(
+    ffi.Pointer<transcribe_model> model,
+    ffi.Pointer<transcribe_turn_session_params> params,
+    ffi.Pointer<ffi.Pointer<transcribe_turn_session>> out_session,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_turn_session_init(model, params, out_session),
+    );
+  }
+
+  late final _transcribe_turn_session_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Pointer<transcribe_turn_session_params>,
+            ffi.Pointer<ffi.Pointer<transcribe_turn_session>>,
+          )
+        >
+      >('transcribe_turn_session_init');
+  late final _transcribe_turn_session_init = _transcribe_turn_session_initPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_model>,
+          ffi.Pointer<transcribe_turn_session_params>,
+          ffi.Pointer<ffi.Pointer<transcribe_turn_session>>,
+        )
+      >();
+
+  /// Free the session. NULL does nothing.
+  void transcribe_turn_session_free(
+    ffi.Pointer<transcribe_turn_session> session,
+  ) {
+    return _transcribe_turn_session_free(session);
+  }
+
+  late final _transcribe_turn_session_freePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_turn_session>)
+        >
+      >('transcribe_turn_session_free');
+  late final _transcribe_turn_session_free = _transcribe_turn_session_freePtr
+      .asFunction<void Function(ffi.Pointer<transcribe_turn_session>)>();
+
+  /// Check this callback during run, feed, feed_batch or flush. Return true to
+  /// stop processing with TRANSCRIBE_ERR_ABORTED.
+  void transcribe_turn_set_abort_callback(
+    ffi.Pointer<transcribe_turn_session> session,
+    transcribe_abort_callback cb,
+    ffi.Pointer<ffi.Void> user_data,
+  ) {
+    return _transcribe_turn_set_abort_callback(session, cb, user_data);
+  }
+
+  late final _transcribe_turn_set_abort_callbackPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Pointer<transcribe_turn_session>,
+            transcribe_abort_callback,
+            ffi.Pointer<ffi.Void>,
+          )
+        >
+      >('transcribe_turn_set_abort_callback');
+  late final _transcribe_turn_set_abort_callback =
+      _transcribe_turn_set_abort_callbackPtr
+          .asFunction<
+            void Function(
+              ffi.Pointer<transcribe_turn_session>,
+              transcribe_abort_callback,
+              ffi.Pointer<ffi.Void>,
+            )
+          >();
+
+  /// Score one clip: has the turn ended at the end of this audio? Pass the
+  /// current turn's audio, from where the speaker started, with no NaN or
+  /// infinite values; n_samples > 0. NULL params uses defaults.
+  transcribe_status transcribe_turn_run(
+    ffi.Pointer<transcribe_turn_session> session,
+    ffi.Pointer<ffi.Float> pcm,
+    int n_samples,
+    ffi.Pointer<transcribe_turn_params> params,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_turn_run(session, pcm, n_samples, params),
+    );
+  }
+
+  late final _transcribe_turn_runPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_turn_session>,
+            ffi.Pointer<ffi.Float>,
+            ffi.Int,
+            ffi.Pointer<transcribe_turn_params>,
+          )
+        >
+      >('transcribe_turn_run');
+  late final _transcribe_turn_run = _transcribe_turn_runPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_turn_session>,
+          ffi.Pointer<ffi.Float>,
+          int,
+          ffi.Pointer<transcribe_turn_params>,
+        )
+      >();
+
+  /// Process incoming audio with no NaN or infinite values, keeping an
+  /// incomplete frame for the next call. n_samples may be 0; pcm may be NULL
+  /// then. Returns a turn probability for each frame completed during this call
+  /// and a speech probability for each frame the model judged. Returns
+  /// NOT_IMPLEMENTED if the model cannot stream.
+  transcribe_status transcribe_turn_stream_feed(
+    ffi.Pointer<transcribe_turn_session> session,
+    ffi.Pointer<ffi.Float> pcm,
+    int n_samples,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_turn_stream_feed(session, pcm, n_samples),
+    );
+  }
+
+  late final _transcribe_turn_stream_feedPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_turn_session>,
+            ffi.Pointer<ffi.Float>,
+            ffi.Int,
+          )
+        >
+      >('transcribe_turn_stream_feed');
+  late final _transcribe_turn_stream_feed = _transcribe_turn_stream_feedPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_turn_session>,
+          ffi.Pointer<ffi.Float>,
+          int,
+        )
+      >();
+
+  /// Feed several streams in one call: when many users talk to one model, it
+  /// processes them together, much faster than one feed each. Each session ends
+  /// up exactly as after transcribe_turn_stream_feed(sessions[i], pcm[i],
+  /// n_samples[i]); read each result from its own session. Uses the thread
+  /// count of sessions[0] and checks every session's abort callback. Returns
+  /// NOT_IMPLEMENTED if the model cannot stream.
+  transcribe_status transcribe_turn_stream_feed_batch(
+    ffi.Pointer<ffi.Pointer<transcribe_turn_session>> sessions,
+    ffi.Pointer<ffi.Pointer<ffi.Float>> pcm,
+    ffi.Pointer<ffi.Int> n_samples,
+    int n,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_turn_stream_feed_batch(sessions, pcm, n_samples, n),
+    );
+  }
+
+  late final _transcribe_turn_stream_feed_batchPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<ffi.Pointer<transcribe_turn_session>>,
+            ffi.Pointer<ffi.Pointer<ffi.Float>>,
+            ffi.Pointer<ffi.Int>,
+            ffi.Int,
+          )
+        >
+      >('transcribe_turn_stream_feed_batch');
+  late final _transcribe_turn_stream_feed_batch =
+      _transcribe_turn_stream_feed_batchPtr
+          .asFunction<
+            int Function(
+              ffi.Pointer<ffi.Pointer<transcribe_turn_session>>,
+              ffi.Pointer<ffi.Pointer<ffi.Float>>,
+              ffi.Pointer<ffi.Int>,
+              int,
+            )
+          >();
+
+  /// Process leftover audio, zero padding the last frame, then end the stream.
+  /// Returns that frame's turn probability (if audio was left over) and the
+  /// speech probabilities of every frame not yet judged. The next feed starts a
+  /// new stream at frame 0.
+  transcribe_status transcribe_turn_stream_flush(
+    ffi.Pointer<transcribe_turn_session> session,
+  ) {
+    return transcribe_status.fromValue(_transcribe_turn_stream_flush(session));
+  }
+
+  late final _transcribe_turn_stream_flushPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(ffi.Pointer<transcribe_turn_session>)
+        >
+      >('transcribe_turn_stream_flush');
+  late final _transcribe_turn_stream_flush = _transcribe_turn_stream_flushPtr
+      .asFunction<int Function(ffi.Pointer<transcribe_turn_session>)>();
+
+  /// Discard the stream and leftover audio without processing them; the next
+  /// feed starts at frame 0. Keeps the last result. NULL does nothing.
+  void transcribe_turn_stream_reset(
+    ffi.Pointer<transcribe_turn_session> session,
+  ) {
+    return _transcribe_turn_stream_reset(session);
+  }
+
+  late final _transcribe_turn_stream_resetPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_turn_session>)
+        >
+      >('transcribe_turn_stream_reset');
+  late final _transcribe_turn_stream_reset = _transcribe_turn_stream_resetPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_turn_session>)>();
+
+  /// Get the summary of the last run, feed or flush. Empty before any
+  /// processing, and after an abort or processing error. Invalid input leaves
+  /// the previous result unchanged.
+  transcribe_status transcribe_turn_get_result(
+    ffi.Pointer<transcribe_turn_session> session,
+    ffi.Pointer<transcribe_turn_result> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_turn_get_result(session, out),
+    );
+  }
+
+  late final _transcribe_turn_get_resultPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_turn_session>,
+            ffi.Pointer<transcribe_turn_result>,
+          )
+        >
+      >('transcribe_turn_get_result');
+  late final _transcribe_turn_get_result = _transcribe_turn_get_resultPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_turn_session>,
+          ffi.Pointer<transcribe_turn_result>,
+        )
+      >();
+
+  /// Get the last call's n_probs turn probabilities or n_speech_probs speech
+  /// probabilities, or NULL if there are none. Do not free these pointers. They
+  /// are valid until the next run, feed, flush or session free.
+  ffi.Pointer<ffi.Float> transcribe_turn_probs(
+    ffi.Pointer<transcribe_turn_session> session,
+  ) {
+    return _transcribe_turn_probs(session);
+  }
+
+  late final _transcribe_turn_probsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<ffi.Float> Function(ffi.Pointer<transcribe_turn_session>)
+        >
+      >('transcribe_turn_probs');
+  late final _transcribe_turn_probs = _transcribe_turn_probsPtr
+      .asFunction<
+        ffi.Pointer<ffi.Float> Function(ffi.Pointer<transcribe_turn_session>)
+      >();
+
+  ffi.Pointer<ffi.Float> transcribe_turn_speech_probs(
+    ffi.Pointer<transcribe_turn_session> session,
+  ) {
+    return _transcribe_turn_speech_probs(session);
+  }
+
+  late final _transcribe_turn_speech_probsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<ffi.Float> Function(ffi.Pointer<transcribe_turn_session>)
+        >
+      >('transcribe_turn_speech_probs');
+  late final _transcribe_turn_speech_probs = _transcribe_turn_speech_probsPtr
+      .asFunction<
+        ffi.Pointer<ffi.Float> Function(ffi.Pointer<transcribe_turn_session>)
+      >();
+
+  /// Get model load and last-call processing times in milliseconds. load_ms is
+  /// the load time; the others cover the last run, feed or flush (0 after a
+  /// failed one): mel_ms a separate audio front end (Smart Turn's log-mel);
+  /// else 0. encode_ms the model's compute (SAVA: its front end included).
+  /// After feed_batch, the time of the batched computes it took part in.
+  /// decode_ms 0.
+  transcribe_status transcribe_turn_get_timings(
+    ffi.Pointer<transcribe_turn_session> session,
+    ffi.Pointer<transcribe_timings> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_turn_get_timings(session, out),
+    );
+  }
+
+  late final _transcribe_turn_get_timingsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_turn_session>,
+            ffi.Pointer<transcribe_timings>,
+          )
+        >
+      >('transcribe_turn_get_timings');
+  late final _transcribe_turn_get_timings = _transcribe_turn_get_timingsPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_turn_session>,
+          ffi.Pointer<transcribe_timings>,
+        )
+      >();
+
+  /// Call each struct's init function before using it.
+  void transcribe_vad_info_init(ffi.Pointer<transcribe_vad_info> out) {
+    return _transcribe_vad_info_init(out);
+  }
+
+  late final _transcribe_vad_info_initPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Void Function(ffi.Pointer<transcribe_vad_info>)>
+      >('transcribe_vad_info_init');
+  late final _transcribe_vad_info_init = _transcribe_vad_info_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_vad_info>)>();
+
+  void transcribe_vad_session_params_init(
+    ffi.Pointer<transcribe_vad_session_params> params,
+  ) {
+    return _transcribe_vad_session_params_init(params);
+  }
+
+  late final _transcribe_vad_session_params_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_vad_session_params>)
+        >
+      >('transcribe_vad_session_params_init');
+  late final _transcribe_vad_session_params_init =
+      _transcribe_vad_session_params_initPtr
+          .asFunction<
+            void Function(ffi.Pointer<transcribe_vad_session_params>)
+          >();
+
+  /// Clear the struct and set the default settings documented above.
+  void transcribe_vad_params_init(ffi.Pointer<transcribe_vad_params> params) {
+    return _transcribe_vad_params_init(params);
+  }
+
+  late final _transcribe_vad_params_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_vad_params>)
+        >
+      >('transcribe_vad_params_init');
+  late final _transcribe_vad_params_init = _transcribe_vad_params_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_vad_params>)>();
+
+  void transcribe_vad_result_init(ffi.Pointer<transcribe_vad_result> out) {
+    return _transcribe_vad_result_init(out);
+  }
+
+  late final _transcribe_vad_result_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_vad_result>)
+        >
+      >('transcribe_vad_result_init');
+  late final _transcribe_vad_result_init = _transcribe_vad_result_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_vad_result>)>();
+
+  void transcribe_vad_segment_init(ffi.Pointer<transcribe_vad_segment> out) {
+    return _transcribe_vad_segment_init(out);
+  }
+
+  late final _transcribe_vad_segment_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_vad_segment>)
+        >
+      >('transcribe_vad_segment_init');
+  late final _transcribe_vad_segment_init = _transcribe_vad_segment_initPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_vad_segment>)>();
+
+  /// Get the model's required sample rate and frame size. Returns
+  /// UNSUPPORTED_ROLE if the model cannot detect speech.
+  transcribe_status transcribe_vad_get_info(
+    ffi.Pointer<transcribe_model> model,
+    ffi.Pointer<transcribe_vad_info> out,
+  ) {
+    return transcribe_status.fromValue(_transcribe_vad_get_info(model, out));
+  }
+
+  late final _transcribe_vad_get_infoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Pointer<transcribe_vad_info>,
+          )
+        >
+      >('transcribe_vad_get_info');
+  late final _transcribe_vad_get_info = _transcribe_vad_get_infoPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_model>,
+          ffi.Pointer<transcribe_vad_info>,
+        )
+      >();
+
+  /// Create a session for processing audio. NULL params uses defaults. Returns
+  /// UNSUPPORTED_ROLE if the model cannot detect speech. On failure,
+  /// *out_session is NULL.
+  transcribe_status transcribe_vad_session_init(
+    ffi.Pointer<transcribe_model> model,
+    ffi.Pointer<transcribe_vad_session_params> params,
+    ffi.Pointer<ffi.Pointer<transcribe_vad_session>> out_session,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_vad_session_init(model, params, out_session),
+    );
+  }
+
+  late final _transcribe_vad_session_initPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_model>,
+            ffi.Pointer<transcribe_vad_session_params>,
+            ffi.Pointer<ffi.Pointer<transcribe_vad_session>>,
+          )
+        >
+      >('transcribe_vad_session_init');
+  late final _transcribe_vad_session_init = _transcribe_vad_session_initPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_model>,
+          ffi.Pointer<transcribe_vad_session_params>,
+          ffi.Pointer<ffi.Pointer<transcribe_vad_session>>,
+        )
+      >();
+
+  /// Free the session. NULL does nothing.
+  void transcribe_vad_session_free(
+    ffi.Pointer<transcribe_vad_session> session,
+  ) {
+    return _transcribe_vad_session_free(session);
+  }
+
+  late final _transcribe_vad_session_freePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_vad_session>)
+        >
+      >('transcribe_vad_session_free');
+  late final _transcribe_vad_session_free = _transcribe_vad_session_freePtr
+      .asFunction<void Function(ffi.Pointer<transcribe_vad_session>)>();
+
+  /// Check this callback during run, feed or flush. Return true to stop
+  /// processing with TRANSCRIBE_ERR_ABORTED.
+  void transcribe_vad_set_abort_callback(
+    ffi.Pointer<transcribe_vad_session> session,
+    transcribe_abort_callback cb,
+    ffi.Pointer<ffi.Void> user_data,
+  ) {
+    return _transcribe_vad_set_abort_callback(session, cb, user_data);
+  }
+
+  late final _transcribe_vad_set_abort_callbackPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Pointer<transcribe_vad_session>,
+            transcribe_abort_callback,
+            ffi.Pointer<ffi.Void>,
+          )
+        >
+      >('transcribe_vad_set_abort_callback');
+  late final _transcribe_vad_set_abort_callback =
+      _transcribe_vad_set_abort_callbackPtr
+          .asFunction<
+            void Function(
+              ffi.Pointer<transcribe_vad_session>,
+              transcribe_abort_callback,
+              ffi.Pointer<ffi.Void>,
+            )
+          >();
+
+  /// Find speech segments in a whole audio clip. Input must be 16 kHz mono
+  /// floats with no NaN or infinite values. NULL params uses defaults.
+  /// n_samples must be greater than 0.
+  transcribe_status transcribe_vad_run(
+    ffi.Pointer<transcribe_vad_session> session,
+    ffi.Pointer<ffi.Float> pcm,
+    int n_samples,
+    ffi.Pointer<transcribe_vad_params> params,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_vad_run(session, pcm, n_samples, params),
+    );
+  }
+
+  late final _transcribe_vad_runPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_vad_session>,
+            ffi.Pointer<ffi.Float>,
+            ffi.Int,
+            ffi.Pointer<transcribe_vad_params>,
+          )
+        >
+      >('transcribe_vad_run');
+  late final _transcribe_vad_run = _transcribe_vad_runPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_vad_session>,
+          ffi.Pointer<ffi.Float>,
+          int,
+          ffi.Pointer<transcribe_vad_params>,
+        )
+      >();
+
+  /// Process incoming audio. Keep incomplete frames for the next call. Input
+  /// must be 16 kHz mono floats with no NaN or infinite values. Returns a
+  /// probability for each frame the model judged during this call through
+  /// transcribe_vad_probs: each completed frame, or with a model that looks
+  /// ahead, the frames it can now judge (a fixed number of frames behind the
+  /// last completed one). n_samples may be 0; pcm may be NULL in that case.
+  transcribe_status transcribe_vad_stream_feed(
+    ffi.Pointer<transcribe_vad_session> session,
+    ffi.Pointer<ffi.Float> pcm,
+    int n_samples,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_vad_stream_feed(session, pcm, n_samples),
+    );
+  }
+
+  late final _transcribe_vad_stream_feedPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_vad_session>,
+            ffi.Pointer<ffi.Float>,
+            ffi.Int,
+          )
+        >
+      >('transcribe_vad_stream_feed');
+  late final _transcribe_vad_stream_feed = _transcribe_vad_stream_feedPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_vad_session>,
+          ffi.Pointer<ffi.Float>,
+          int,
+        )
+      >();
+
+  /// Process leftover audio, filling the last frame with zeros, then end the
+  /// stream. Returns the probabilities of every frame not yet judged (with no
+  /// lookahead: one, or none if no audio was left over). The next feed starts a
+  /// new stream at frame 0.
+  transcribe_status transcribe_vad_stream_flush(
+    ffi.Pointer<transcribe_vad_session> session,
+  ) {
+    return transcribe_status.fromValue(_transcribe_vad_stream_flush(session));
+  }
+
+  late final _transcribe_vad_stream_flushPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(ffi.Pointer<transcribe_vad_session>)
+        >
+      >('transcribe_vad_stream_flush');
+  late final _transcribe_vad_stream_flush = _transcribe_vad_stream_flushPtr
+      .asFunction<int Function(ffi.Pointer<transcribe_vad_session>)>();
+
+  /// Discard the stream and leftover audio without processing them. Reset the
+  /// model state and frame count. Keep the last result. NULL does nothing.
+  void transcribe_vad_stream_reset(
+    ffi.Pointer<transcribe_vad_session> session,
+  ) {
+    return _transcribe_vad_stream_reset(session);
+  }
+
+  late final _transcribe_vad_stream_resetPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<transcribe_vad_session>)
+        >
+      >('transcribe_vad_stream_reset');
+  late final _transcribe_vad_stream_reset = _transcribe_vad_stream_resetPtr
+      .asFunction<void Function(ffi.Pointer<transcribe_vad_session>)>();
+
+  /// Get the summary of the last run, feed or flush. Empty before any
+  /// processing, and after an abort or processing error. Invalid input leaves
+  /// the previous result unchanged.
+  transcribe_status transcribe_vad_get_result(
+    ffi.Pointer<transcribe_vad_session> session,
+    ffi.Pointer<transcribe_vad_result> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_vad_get_result(session, out),
+    );
+  }
+
+  late final _transcribe_vad_get_resultPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_vad_session>,
+            ffi.Pointer<transcribe_vad_result>,
+          )
+        >
+      >('transcribe_vad_get_result');
+  late final _transcribe_vad_get_result = _transcribe_vad_get_resultPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_vad_session>,
+          ffi.Pointer<transcribe_vad_result>,
+        )
+      >();
+
+  /// Get the last call's n_probs probabilities, or NULL if there are none. Do
+  /// not free this pointer. It is valid until the next run, feed, flush or
+  /// session free.
+  ffi.Pointer<ffi.Float> transcribe_vad_probs(
+    ffi.Pointer<transcribe_vad_session> session,
+  ) {
+    return _transcribe_vad_probs(session);
+  }
+
+  late final _transcribe_vad_probsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<ffi.Float> Function(ffi.Pointer<transcribe_vad_session>)
+        >
+      >('transcribe_vad_probs');
+  late final _transcribe_vad_probs = _transcribe_vad_probsPtr
+      .asFunction<
+        ffi.Pointer<ffi.Float> Function(ffi.Pointer<transcribe_vad_session>)
+      >();
+
+  /// Get speech segment i from the last run, ordered by start time. An
+  /// out-of-range index returns OK with a cleared output.
+  transcribe_status transcribe_vad_get_segment(
+    ffi.Pointer<transcribe_vad_session> session,
+    int i,
+    ffi.Pointer<transcribe_vad_segment> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_vad_get_segment(session, i, out),
+    );
+  }
+
+  late final _transcribe_vad_get_segmentPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_vad_session>,
+            ffi.Int,
+            ffi.Pointer<transcribe_vad_segment>,
+          )
+        >
+      >('transcribe_vad_get_segment');
+  late final _transcribe_vad_get_segment = _transcribe_vad_get_segmentPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_vad_session>,
+          int,
+          ffi.Pointer<transcribe_vad_segment>,
+        )
+      >();
+
+  /// Get model loading and last-call processing times in milliseconds. load_ms:
+  /// model loading; encode_ms: audio preparation and encoder; decode_ms:
+  /// recurrent decoder.
+  transcribe_status transcribe_vad_get_timings(
+    ffi.Pointer<transcribe_vad_session> session,
+    ffi.Pointer<transcribe_timings> out,
+  ) {
+    return transcribe_status.fromValue(
+      _transcribe_vad_get_timings(session, out),
+    );
+  }
+
+  late final _transcribe_vad_get_timingsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.UnsignedInt Function(
+            ffi.Pointer<transcribe_vad_session>,
+            ffi.Pointer<transcribe_timings>,
+          )
+        >
+      >('transcribe_vad_get_timings');
+  late final _transcribe_vad_get_timings = _transcribe_vad_get_timingsPtr
+      .asFunction<
+        int Function(
+          ffi.Pointer<transcribe_vad_session>,
+          ffi.Pointer<transcribe_timings>,
+        )
+      >();
 
   /// Fills ext.size/kind and num_delay_tokens = -1 (model default),
   /// min_decode_interval_ms = -1 (family default).
@@ -2501,7 +4117,15 @@ enum transcribe_status {
   /// emitted end-of-stream. The repeats are dropped (one copy kept), but
   /// whatever the audio said after the loop was never decoded, so the
   /// transcript is incomplete.
-  TRANSCRIBE_ERR_OUTPUT_REPETITION(19);
+  TRANSCRIBE_ERR_OUTPUT_REPETITION(19),
+
+  /// The model does not serve the role this call needs; see
+  /// transcribe_model_roles().
+  TRANSCRIBE_ERR_UNSUPPORTED_ROLE(20),
+
+  /// The audio is shorter than the role's minimum (e.g. language ID's
+  /// transcribe_langid_info::min_audio_ms). Nothing was computed.
+  TRANSCRIBE_ERR_INPUT_TOO_SHORT(21);
 
   final int value;
   const transcribe_status(this.value);
@@ -2527,6 +4151,8 @@ enum transcribe_status {
     17 => TRANSCRIBE_ERR_INPUT_TOO_LONG,
     18 => TRANSCRIBE_ERR_OUTPUT_TRUNCATED,
     19 => TRANSCRIBE_ERR_OUTPUT_REPETITION,
+    20 => TRANSCRIBE_ERR_UNSUPPORTED_ROLE,
+    21 => TRANSCRIBE_ERR_INPUT_TOO_SHORT,
     _ => throw ArgumentError('Unknown value for transcribe_status: $value'),
   };
 }
@@ -2548,7 +4174,35 @@ enum transcribe_abi_struct {
   TRANSCRIBE_ABI_EXT(12),
   TRANSCRIBE_ABI_DEVICE_INFO(13),
   TRANSCRIBE_ABI_SPEAKER_SEGMENT(14),
-  TRANSCRIBE_ABI_BACKEND_INIT_PARAMS(15);
+  TRANSCRIBE_ABI_BACKEND_INIT_PARAMS(15),
+
+  /// include/transcribe/diarize.h
+  TRANSCRIBE_ABI_DIARIZE_INFO(16),
+  TRANSCRIBE_ABI_DIARIZE_SESSION_PARAMS(17),
+  TRANSCRIBE_ABI_DIARIZE_PARAMS(18),
+
+  /// include/transcribe/langid.h
+  TRANSCRIBE_ABI_LANGID_INFO(19),
+  TRANSCRIBE_ABI_LANGID_SESSION_PARAMS(20),
+  TRANSCRIBE_ABI_LANGID_PARAMS(21),
+  TRANSCRIBE_ABI_LANGID_RESULT(22),
+  TRANSCRIBE_ABI_LANGID_CANDIDATE(23),
+
+  /// include/transcribe/vad.h
+  TRANSCRIBE_ABI_VAD_INFO(24),
+  TRANSCRIBE_ABI_VAD_SESSION_PARAMS(25),
+  TRANSCRIBE_ABI_VAD_PARAMS(26),
+  TRANSCRIBE_ABI_VAD_RESULT(27),
+  TRANSCRIBE_ABI_VAD_SEGMENT(28),
+
+  /// include/transcribe/turn.h
+  TRANSCRIBE_ABI_TURN_INFO(29),
+  TRANSCRIBE_ABI_TURN_SESSION_PARAMS(30),
+  TRANSCRIBE_ABI_TURN_PARAMS(31),
+  TRANSCRIBE_ABI_TURN_RESULT(32),
+
+  /// include/transcribe/diarize.h
+  TRANSCRIBE_ABI_DIARIZE_RESULT(33);
 
   final int value;
   const transcribe_abi_struct(this.value);
@@ -2570,6 +4224,24 @@ enum transcribe_abi_struct {
     13 => TRANSCRIBE_ABI_DEVICE_INFO,
     14 => TRANSCRIBE_ABI_SPEAKER_SEGMENT,
     15 => TRANSCRIBE_ABI_BACKEND_INIT_PARAMS,
+    16 => TRANSCRIBE_ABI_DIARIZE_INFO,
+    17 => TRANSCRIBE_ABI_DIARIZE_SESSION_PARAMS,
+    18 => TRANSCRIBE_ABI_DIARIZE_PARAMS,
+    19 => TRANSCRIBE_ABI_LANGID_INFO,
+    20 => TRANSCRIBE_ABI_LANGID_SESSION_PARAMS,
+    21 => TRANSCRIBE_ABI_LANGID_PARAMS,
+    22 => TRANSCRIBE_ABI_LANGID_RESULT,
+    23 => TRANSCRIBE_ABI_LANGID_CANDIDATE,
+    24 => TRANSCRIBE_ABI_VAD_INFO,
+    25 => TRANSCRIBE_ABI_VAD_SESSION_PARAMS,
+    26 => TRANSCRIBE_ABI_VAD_PARAMS,
+    27 => TRANSCRIBE_ABI_VAD_RESULT,
+    28 => TRANSCRIBE_ABI_VAD_SEGMENT,
+    29 => TRANSCRIBE_ABI_TURN_INFO,
+    30 => TRANSCRIBE_ABI_TURN_SESSION_PARAMS,
+    31 => TRANSCRIBE_ABI_TURN_PARAMS,
+    32 => TRANSCRIBE_ABI_TURN_RESULT,
+    33 => TRANSCRIBE_ABI_DIARIZE_RESULT,
     _ => throw ArgumentError('Unknown value for transcribe_abi_struct: $value'),
   };
 }
@@ -2742,6 +4414,27 @@ enum transcribe_diarize_mode {
   };
 }
 
+/// Transcript style on the run params: whether the transcript keeps
+/// disfluencies (fillers such as "um" / "uh", repetitions, false starts) or
+/// removes them.
+enum transcribe_transcript_style {
+  TRANSCRIBE_TRANSCRIPT_STYLE_DEFAULT(0),
+  TRANSCRIBE_TRANSCRIPT_STYLE_VERBATIM(1),
+  TRANSCRIBE_TRANSCRIPT_STYLE_CLEAN(2);
+
+  final int value;
+  const transcribe_transcript_style(this.value);
+
+  static transcribe_transcript_style fromValue(int value) => switch (value) {
+    0 => TRANSCRIBE_TRANSCRIPT_STYLE_DEFAULT,
+    1 => TRANSCRIBE_TRANSCRIPT_STYLE_VERBATIM,
+    2 => TRANSCRIBE_TRANSCRIPT_STYLE_CLEAN,
+    _ => throw ArgumentError(
+      'Unknown value for transcribe_transcript_style: $value',
+    ),
+  };
+}
+
 /// -----------------------------------------------------------------------
 final class transcribe_model extends ffi.Opaque {}
 
@@ -2772,7 +4465,10 @@ enum transcribe_ext_slot {
   TRANSCRIBE_EXT_SLOT_RUN(0),
 
   /// transcribe_stream_params::family
-  TRANSCRIBE_EXT_SLOT_STREAM(1);
+  TRANSCRIBE_EXT_SLOT_STREAM(1),
+
+  /// transcribe_diarize_params::family (include/transcribe/diarize.h)
+  TRANSCRIBE_EXT_SLOT_DIARIZE_RUN(2);
 
   final int value;
   const transcribe_ext_slot(this.value);
@@ -2780,6 +4476,7 @@ enum transcribe_ext_slot {
   static transcribe_ext_slot fromValue(int value) => switch (value) {
     0 => TRANSCRIBE_EXT_SLOT_RUN,
     1 => TRANSCRIBE_EXT_SLOT_STREAM,
+    2 => TRANSCRIBE_EXT_SLOT_DIARIZE_RUN,
     _ => throw ArgumentError('Unknown value for transcribe_ext_slot: $value'),
   };
 }
@@ -2827,7 +4524,8 @@ final class transcribe_backend_init_params extends ffi.Struct {
 /// Opaque process-local compute-device handle. Handles are owned by the
 /// runtime, remain valid for the life of the process, and must not be freed.
 /// They may be compared for equality but are not persistent identifiers; use
-/// transcribe_device_get_info() and its device_id field for persistence.
+/// transcribe_device_get_info() and its device_uuid / device_id fields for
+/// persistence.
 final class transcribe_device extends ffi.Opaque {}
 
 typedef transcribe_device_t = ffi.Pointer<transcribe_device>;
@@ -2896,6 +4594,9 @@ final class transcribe_device_info extends ffi.Struct {
 
   transcribe_device_type get device_type =>
       transcribe_device_type.fromValue(device_typeAsInt);
+
+  /// device UUID (8-4-4-4-12 hex) or NULL
+  external ffi.Pointer<ffi.Char> device_uuid;
 }
 
 /// Model load params.
@@ -2910,6 +4611,12 @@ final class transcribe_model_load_params extends ffi.Struct {
       transcribe_backend_request.fromValue(backendAsInt);
 
   external transcribe_device_t device;
+
+  @ffi.Bool()
+  external bool no_mmap;
+
+  @ffi.Bool()
+  external bool metadata_only;
 }
 
 /// Session init params.
@@ -2981,6 +4688,12 @@ final class transcribe_run_params extends ffi.Struct {
   external ffi.Pointer<ffi.Char> prompt;
 
   external ffi.Pointer<ffi.Char> prefix;
+
+  @ffi.UnsignedInt()
+  external int transcript_styleAsInt;
+
+  transcribe_transcript_style get transcript_style =>
+      transcribe_transcript_style.fromValue(transcript_styleAsInt);
 }
 
 /// Capabilities are semantic model properties read from GGUF KV (with
@@ -3042,6 +4755,30 @@ final class transcribe_capabilities extends ffi.Struct {
   external ffi.Pointer<ffi.Pointer<ffi.Char>> translate_target_languages;
 }
 
+/// Roles: the kinds of work a loaded model can do. ASR is this header's
+/// transcribe_session_* / transcribe_run* API. The other roles each have their
+/// own header under include/transcribe/ and their own session type. A model may
+/// serve more than one role. Values are bits; append-only.
+enum transcribe_role {
+  TRANSCRIBE_ROLE_ASR(1),
+  TRANSCRIBE_ROLE_DIARIZE(2),
+  TRANSCRIBE_ROLE_LANGID(4),
+  TRANSCRIBE_ROLE_VAD(8),
+  TRANSCRIBE_ROLE_TURN(16);
+
+  final int value;
+  const transcribe_role(this.value);
+
+  static transcribe_role fromValue(int value) => switch (value) {
+    1 => TRANSCRIBE_ROLE_ASR,
+    2 => TRANSCRIBE_ROLE_DIARIZE,
+    4 => TRANSCRIBE_ROLE_LANGID,
+    8 => TRANSCRIBE_ROLE_VAD,
+    16 => TRANSCRIBE_ROLE_TURN,
+    _ => throw ArgumentError('Unknown value for transcribe_role: $value'),
+  };
+}
+
 /// Per-feature capability probe. Pure yes/no advisories that don't gate any
 /// allied struct data live here instead of as boolean fields on
 /// transcribe_capabilities. Adding a feature is +1 enum value with no
@@ -3057,7 +4794,8 @@ enum transcribe_feature {
   TRANSCRIBE_FEATURE_VOCABULARY(7),
   TRANSCRIBE_FEATURE_CONTEXT_PROMPT(8),
   TRANSCRIBE_FEATURE_INSTRUCT(9),
-  TRANSCRIBE_FEATURE_TRANSCRIPT_PREFIX(10);
+  TRANSCRIBE_FEATURE_TRANSCRIPT_PREFIX(10),
+  TRANSCRIBE_FEATURE_TRANSCRIPT_STYLE(11);
 
   final int value;
   const transcribe_feature(this.value);
@@ -3074,6 +4812,7 @@ enum transcribe_feature {
     8 => TRANSCRIBE_FEATURE_CONTEXT_PROMPT,
     9 => TRANSCRIBE_FEATURE_INSTRUCT,
     10 => TRANSCRIBE_FEATURE_TRANSCRIPT_PREFIX,
+    11 => TRANSCRIBE_FEATURE_TRANSCRIPT_STYLE,
     _ => throw ArgumentError('Unknown value for transcribe_feature: $value'),
   };
 }
@@ -3359,12 +5098,187 @@ final class transcribe_speaker_segment extends ffi.Struct {
   external double p;
 }
 
+final class transcribe_diarize_session extends ffi.Opaque {}
+
+/// Static facts about a diarization model.
+final class transcribe_diarize_info extends ffi.Struct {
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// input PCM rate (16000)
+  @ffi.Int32()
+  external int sample_rate;
+
+  /// speaker_id is in [1, max_speakers]
+  @ffi.Int32()
+  external int max_speakers;
+
+  /// false: transcribe_diarize_stream_* return NOT_IMPLEMENTED
+  @ffi.Bool()
+  external bool supports_streaming;
+}
+
+final class transcribe_diarize_session_params extends ffi.Struct {
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// 0 = library default
+  @ffi.Int32()
+  external int n_threads;
+}
+
+final class transcribe_diarize_params extends ffi.Struct {
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// Typed family extension on TRANSCRIBE_EXT_SLOT_DIARIZE_RUN, or NULL.
+  external ffi.Pointer<transcribe_ext> family;
+}
+
+/// Summary of the last run, begin, feed or flush.
+final class transcribe_diarize_result extends ffi.Struct {
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// Audio covered by final output; the clip length after run or flush. During
+  /// a stream a segment with t1_ms == processed_ms is still open.
+  @ffi.Int64()
+  external int processed_ms;
+
+  /// = transcribe_diarize_n_segments
+  @ffi.Int32()
+  external int n_segments;
+}
+
+final class transcribe_langid_session extends ffi.Opaque {}
+
+/// Static facts about a language ID model.
+final class transcribe_langid_info extends ffi.Struct {
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// input PCM rate (16000)
+  @ffi.Int32()
+  external int sample_rate;
+
+  /// label indices are [0, n_labels)
+  @ffi.Int32()
+  external int n_labels;
+
+  /// shorter scored audio is TRANSCRIBE_ERR_INPUT_TOO_SHORT
+  @ffi.Int32()
+  external int min_audio_ms;
+
+  /// longer input is scored on its FIRST max_audio_ms (30000)
+  @ffi.Int32()
+  external int max_audio_ms;
+}
+
+final class transcribe_langid_session_params extends ffi.Struct {
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// 0 = library default
+  @ffi.Int32()
+  external int n_threads;
+}
+
+final class transcribe_langid_params extends ffi.Struct {
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// Restrict the decision to these labels (codes or aliases, borrowed for the
+  /// call). NULL with n_allowed == 0 means every label; that is the only "all"
+  /// form. A non-NULL list with n_allowed <= 0, a NULL list with n_allowed > 0,
+  /// or a NULL element is INVALID_ARG. An unknown code is
+  /// TRANSCRIBE_ERR_UNSUPPORTED_LANGUAGE. Duplicates count once.
+  external ffi.Pointer<ffi.Pointer<ffi.Char>> allowed;
+
+  @ffi.Int32()
+  external int n_allowed;
+}
+
+/// Summary of the last run.
+final class transcribe_langid_result extends ffi.Struct {
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// Rows readable via transcribe_langid_get_candidate: one per label in the
+  /// allowed set (duplicates counted once), n_labels when unrestricted.
+  @ffi.Int32()
+  external int n_candidates;
+
+  /// Share of the softmax over every label that falls in the allowed set; 1
+  /// when unrestricted. A low value means the speech is probably outside the
+  /// allowed set.
+  @ffi.Float()
+  external double allowed_mass;
+}
+
+/// One ranked label. code and name point at model-owned storage, valid until
+/// transcribe_model_free.
+final class transcribe_langid_candidate extends ffi.Struct {
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// label index
+  @ffi.Int32()
+  external int index;
+
+  external ffi.Pointer<ffi.Char> code;
+
+  external ffi.Pointer<ffi.Char> name;
+
+  /// softmax over the allowed set
+  @ffi.Float()
+  external double p;
+
+  @ffi.Float()
+  external double logit;
+}
+
 /// Moonshine-Streaming decode-throttle knob.
 final class transcribe_moonshine_streaming_stream_ext extends ffi.Struct {
   external transcribe_ext ext;
 
   @ffi.Int32()
   external int min_decode_interval_ms;
+}
+
+/// Streaming operating point (latency / accuracy trade-off).
+enum transcribe_nemotron3_diar_preset {
+  TRANSCRIBE_NEMOTRON3_DIAR_PRESET_DEFAULT(0),
+  TRANSCRIBE_NEMOTRON3_DIAR_PRESET_VERY_HIGH_LATENCY(1),
+  TRANSCRIBE_NEMOTRON3_DIAR_PRESET_LOW_LATENCY(2),
+  TRANSCRIBE_NEMOTRON3_DIAR_PRESET_VERY_LOW_LATENCY(3),
+  TRANSCRIBE_NEMOTRON3_DIAR_PRESET_ULTRA_LOW_LATENCY(4);
+
+  final int value;
+  const transcribe_nemotron3_diar_preset(this.value);
+
+  static transcribe_nemotron3_diar_preset fromValue(int value) =>
+      switch (value) {
+        0 => TRANSCRIBE_NEMOTRON3_DIAR_PRESET_DEFAULT,
+        1 => TRANSCRIBE_NEMOTRON3_DIAR_PRESET_VERY_HIGH_LATENCY,
+        2 => TRANSCRIBE_NEMOTRON3_DIAR_PRESET_LOW_LATENCY,
+        3 => TRANSCRIBE_NEMOTRON3_DIAR_PRESET_VERY_LOW_LATENCY,
+        4 => TRANSCRIBE_NEMOTRON3_DIAR_PRESET_ULTRA_LOW_LATENCY,
+        _ => throw ArgumentError(
+          'Unknown value for transcribe_nemotron3_diar_preset: $value',
+        ),
+      };
+}
+
+/// transcribe_diarize_params::family: the operating point for
+/// transcribe_diarize_run.
+final class transcribe_nemotron3_diar_diarize_ext extends ffi.Struct {
+  external transcribe_ext ext;
+
+  @ffi.UnsignedInt()
+  external int presetAsInt;
+
+  transcribe_nemotron3_diar_preset get preset =>
+      transcribe_nemotron3_diar_preset.fromValue(presetAsInt);
 }
 
 /// Cache-aware streaming knob (nemotron-speech-streaming-en-0.6b).
@@ -3375,7 +5289,8 @@ final class transcribe_parakeet_stream_ext extends ffi.Struct {
   external int att_context_right;
 }
 
-/// Chunked-attention (buffered) streaming knob (parakeet-unified-en-0.6b).
+/// Chunked-attention (buffered) streaming knob (parakeet-unified-en-0.6b,
+/// nemotron-labs-unified-asr-0.6b).
 final class transcribe_parakeet_buffered_stream_ext extends ffi.Struct {
   external transcribe_ext ext;
 
@@ -3410,7 +5325,9 @@ enum transcribe_sortformer_preset {
   };
 }
 
-final class transcribe_sortformer_stream_ext extends ffi.Struct {
+/// transcribe_diarize_params::family: the operating point for
+/// transcribe_diarize_run.
+final class transcribe_sortformer_diarize_ext extends ffi.Struct {
   external transcribe_ext ext;
 
   @ffi.UnsignedInt()
@@ -3418,6 +5335,198 @@ final class transcribe_sortformer_stream_ext extends ffi.Struct {
 
   transcribe_sortformer_preset get preset =>
       transcribe_sortformer_preset.fromValue(presetAsInt);
+}
+
+final class transcribe_turn_session extends ffi.Opaque {}
+
+/// What a turn model needs and supports.
+final class transcribe_turn_info extends ffi.Struct {
+  /// struct size in bytes; set by the init function
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// required audio sample rate: 16000 Hz
+  @ffi.Int32()
+  external int sample_rate;
+
+  /// Longest audio transcribe_turn_run looks at; longer audio is scored on its
+  /// last max_audio_ms. 0 means no limit.
+  @ffi.Int32()
+  external int max_audio_ms;
+
+  /// Samples per frame for streaming; 0 means the model cannot stream.
+  @ffi.Int32()
+  external int frame_samples;
+
+  /// True if the model also returns a speech probability for each frame
+  /// (transcribe_turn_speech_probs), so no separate VAD is needed.
+  @ffi.Bool()
+  external bool has_speech;
+
+  /// The model's recommended cut-off: the default threshold.
+  @ffi.Double()
+  external double threshold;
+}
+
+final class transcribe_turn_session_params extends ffi.Struct {
+  /// struct size in bytes; set by the init function
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// number of processing threads; 0 uses the default
+  @ffi.Int32()
+  external int n_threads;
+}
+
+/// Settings for transcribe_turn_run. Call transcribe_turn_params_init to set
+/// the defaults.
+final class transcribe_turn_params extends ffi.Struct {
+  /// struct size in bytes; set by the init function
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// Probability at or above which the turn counts as ended. Default: -1; any
+  /// negative value uses transcribe_turn_info::threshold. Otherwise use 0 to 1.
+  @ffi.Double()
+  external double threshold;
+}
+
+/// Summary of the last run, feed or flush.
+final class transcribe_turn_result extends ffi.Struct {
+  /// struct size in bytes; set by the init function
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// After run: the probability that the turn has ended at the end of the clip,
+  /// and whether p reached the threshold. 0 and false after feed or flush.
+  @ffi.Float()
+  external double p;
+
+  @ffi.Bool()
+  external bool ended;
+
+  /// Number of per-frame turn probabilities (transcribe_turn_probs);
+  /// probability i is for the end of frame first_frame + i. Always 0 for models
+  /// that cannot stream.
+  @ffi.Int32()
+  external int n_probs;
+
+  /// Index of the first returned frame, counting from 0. Always 0 after run.
+  /// For feed or flush, counts frames processed before this call. A frame
+  /// starts at sample: frame index * frame_samples.
+  @ffi.Int64()
+  external int first_frame;
+
+  /// Number of per-frame speech probabilities (transcribe_turn_speech_probs)
+  /// and the index of their first frame. Always 0 when has_speech is false.
+  @ffi.Int32()
+  external int n_speech_probs;
+
+  @ffi.Int64()
+  external int speech_first_frame;
+}
+
+final class transcribe_vad_session extends ffi.Opaque {}
+
+/// Audio requirements of a VAD model.
+final class transcribe_vad_info extends ffi.Struct {
+  /// struct size in bytes; set by the init function
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// required audio sample rate: 16000 Hz
+  @ffi.Int32()
+  external int sample_rate;
+
+  /// samples per frame (Silero: 512 samples = 32 ms)
+  @ffi.Int32()
+  external int frame_samples;
+}
+
+final class transcribe_vad_session_params extends ffi.Struct {
+  /// struct size in bytes; set by the init function
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// number of processing threads; 0 uses the default
+  @ffi.Int32()
+  external int n_threads;
+}
+
+/// Settings for transcribe_vad_run. Durations are in milliseconds and must be
+/// nonnegative. Call transcribe_vad_params_init to set the defaults.
+final class transcribe_vad_params extends ffi.Struct {
+  /// struct size in bytes; set by the init function
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// Probability at or above which audio is classified as speech. Default: 0.5.
+  /// Range: 0 to 1.
+  @ffi.Double()
+  external double threshold;
+
+  /// Probability below which ongoing speech is treated as silence. Default: -1,
+  /// which uses max(threshold - 0.15, 0.01). Any negative value uses this
+  /// default; otherwise use 0 to threshold.
+  @ffi.Double()
+  external double neg_threshold;
+
+  /// Discard speech segments this short or shorter. Default: 250 ms. Does not
+  /// apply to segments split by max_speech_ms.
+  @ffi.Int32()
+  external int min_speech_ms;
+
+  /// How long to wait after silence starts before ending speech. Default: 100
+  /// ms.
+  @ffi.Int32()
+  external int min_silence_ms;
+
+  /// Extra audio to keep before and after speech. Default: 30 ms. Nearby
+  /// segments share the gap so they do not overlap.
+  @ffi.Int32()
+  external int speech_pad_ms;
+
+  /// Maximum speech segment length. Longer segments are split, at the longest
+  /// pause when possible. Default: 0 (no limit).
+  @ffi.Int32()
+  external int max_speech_ms;
+}
+
+/// Summary of the last run, feed or flush.
+final class transcribe_vad_result extends ffi.Struct {
+  /// struct size in bytes; set by the init function
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// Number of probabilities from the last call (transcribe_vad_probs).
+  @ffi.Int32()
+  external int n_probs;
+
+  /// Index of the first returned frame, counting from 0. Always 0 after run.
+  /// For feed or flush, counts frames judged before this call. A frame starts
+  /// at sample: frame index * frame_samples.
+  @ffi.Int64()
+  external int first_frame;
+
+  /// Number of speech segments (transcribe_vad_get_segment). Always 0 after
+  /// feed or flush.
+  @ffi.Int32()
+  external int n_segments;
+}
+
+/// Speech position in the input audio. Start is included; end is not.
+final class transcribe_vad_segment extends ffi.Struct {
+  /// struct size in bytes; set by the init function
+  @ffi.Uint64()
+  external int struct_size;
+
+  /// first sample in the speech segment
+  @ffi.Int64()
+  external int start_sample;
+
+  /// first sample after the speech segment
+  @ffi.Int64()
+  external int end_sample;
 }
 
 /// Voxtral Realtime streaming knobs.
@@ -3564,13 +5673,13 @@ final class audio_ring extends ffi.Opaque {}
 
 const int TRANSCRIBE_VERSION_MAJOR = 0;
 
-const int TRANSCRIBE_VERSION_MINOR = 3;
+const int TRANSCRIBE_VERSION_MINOR = 6;
 
-const int TRANSCRIBE_VERSION_PATCH = 1;
+const int TRANSCRIBE_VERSION_PATCH = 0;
 
-const String TRANSCRIBE_VERSION = '0.3.1';
+const String TRANSCRIBE_VERSION = '0.6.0';
 
-const int TRANSCRIBE_VERSION_NUMBER = 301;
+const int TRANSCRIBE_VERSION_NUMBER = 600;
 
 const int TRANSCRIBE_BACKEND_MASK_CPU = 1;
 
@@ -3588,11 +5697,13 @@ const int TRANSCRIBE_BACKEND_MASK_ALL = 4294967295;
 
 const int TRANSCRIBE_EXT_KIND_MOONSHINE_STREAMING_STREAM = 1414746957;
 
+const int TRANSCRIBE_EXT_KIND_NEMOTRON3_DIAR_DIARIZE = 1145320270;
+
 const int TRANSCRIBE_EXT_KIND_PARAKEET_STREAM = 1414744912;
 
 const int TRANSCRIBE_EXT_KIND_PARAKEET_BUFFERED_STREAM = 1396853584;
 
-const int TRANSCRIBE_EXT_KIND_SORTFORMER_STREAM = 1414743635;
+const int TRANSCRIBE_EXT_KIND_SORTFORMER_DIARIZE = 1380206163;
 
 const int TRANSCRIBE_EXT_KIND_VOXTRAL_REALTIME_STREAM = 1414746710;
 

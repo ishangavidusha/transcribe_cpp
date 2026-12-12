@@ -33,7 +33,7 @@
 
 set -euo pipefail
 
-ENGINE_REF=v0.3.1
+ENGINE_REF=v0.6.0
 NDK_VERSION=28.2.13676358
 CMAKE_VERSION=4.1.2
 ANDROID_PLATFORM=android-24 # matches minSdk in android/build.gradle.kts

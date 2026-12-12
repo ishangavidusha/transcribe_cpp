@@ -26,7 +26,7 @@ tag and is skipped. A repo committed to after the tag is reported either way:
 its files may have been converted by a newer engine than the one we link.
 
 Usage:
-    tool/gen_catalog.py ../transcribe.cpp v0.3.1 -o lib/src/catalog.g.dart
+    tool/gen_catalog.py ../transcribe.cpp v0.6.0 -o lib/src/catalog.g.dart
 """
 
 import argparse
@@ -75,7 +75,7 @@ def main():
     # catalogue's spelling, which is not always the engine's internal one.
     families = sorted({r["family"] for r in records})
 
-    entries, late, skipped = [], [], []
+    entries, late, skipped, restated = [], [], [], []
     for r in sorted(records, key=lambda r: r["variant"]):
         if not r["capabilities"].get("transcribe", {}).get("supported"):
             continue
@@ -85,9 +85,16 @@ def main():
         files = [d for d in r["downloads"] if d["size_bytes"] <= MAX_BYTES]
         if not files:
             continue
-        info = hf(f"models/{repo}")
+        try:
+            info = hf(f"models/{repo}")
+        except urllib.error.HTTPError as e:
+            # Gated or not yet public (phonon-2 at v0.6.0): an app could not
+            # download it either.
+            skipped.append(f"{repo}: Hugging Face answered {e.code}")
+            continue
         sha = info["sha"]
-        if datetime.fromisoformat(info["lastModified"].replace("Z", "+00:00")) > tag_date:
+        is_late = datetime.fromisoformat(info["lastModified"].replace("Z", "+00:00")) > tag_date
+        if is_late:
             late.append(f"{repo} ({info['lastModified']})")
         tree = {f["path"]: f for f in hf(f"models/{repo}/tree/{sha}")}
         kept = 0
@@ -98,10 +105,18 @@ def main():
                 skipped.append(f"{repo}/{d['filename']}: part of a multi-file bundle")
             elif f is None or "lfs" not in f:
                 skipped.append(f"{repo}/{d['filename']}: not on Hugging Face")
-            elif f["size"] != d["size_bytes"]:
+            elif f["size"] != d["size_bytes"] and is_late:
                 # Republished since the tag: a different file from the one the
                 # catalogue describes, possibly from a newer converter.
                 skipped.append(f"{repo}/{d['filename']}: {f['size']} bytes, catalogue says {d['size_bytes']}")
+            elif f["size"] != d["size_bytes"]:
+                # Republished before the tag without the catalogue following
+                # (Fun-ASR at v0.6.0, +160 bytes): converted by an engine no
+                # newer than ours, so it is the file this tag loads. Ship the
+                # real size; the hash pins it either way.
+                restated.append(f"{repo}/{d['filename']}: {f['size']} bytes, catalogue says {d['size_bytes']}")
+                entries.append((r, {**d, "size_bytes": f["size"]}, sha, f["lfs"]["oid"]))
+                kept += 1
             else:
                 entries.append((r, d, sha, f["lfs"]["oid"]))
                 kept += 1
@@ -149,6 +164,8 @@ def main():
     print(f"{len(entries)} files across {variants} models -> {a.out}", file=sys.stderr)
     for l in skipped:
         print(f"skipped {l}", file=sys.stderr)
+    for l in restated:
+        print(f"kept, republished before {a.ref}: {l}", file=sys.stderr)
     if late:
         print(f"committed after {a.ref} ({tag_date}):", file=sys.stderr)
         for l in late:

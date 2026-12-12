@@ -20,8 +20,8 @@
 
 set -euo pipefail
 
-ENGINE_REF=v0.3.1
-ZIP_SHA256=9fbd7fa74bf2cf903ee291d3fa98a02c5bd1cf07dda6adbc4f64c3a68be287ca
+ENGINE_REF=v0.6.0
+ZIP_SHA256=f28118bb9223a5165319fff039af5ba0c8d645b55840ea9644c7d9ca88363ccd
 URL="https://github.com/handy-computer/transcribe.cpp/releases/download/$ENGINE_REF/TranscribeCpp.xcframework.zip"
 KEEP=(ios-arm64 ios-arm64_x86_64-simulator)
 
