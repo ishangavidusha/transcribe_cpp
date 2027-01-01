@@ -163,10 +163,8 @@ void main() {
         await transcriber.drain();
         await subscription.cancel();
 
-        expect(decoder.calls, [
-          100,
-          400,
-        ], reason: 'only the first provisional and the final were decoded');
+        // Only the first provisional and the final were decoded.
+        expect(decoder.calls, [100, 400]);
         expect(got.map((r) => r.isFinal), [false, true]);
       },
     );
