@@ -64,39 +64,159 @@ String formatParameters(int parameters) => parameters >= 1000000000
 
 String formatLanguages(List<String> languages) {
   if (languages.length > 4) return '${languages.length} languages';
-  return languages.map((l) => _languageNames[l] ?? l.toUpperCase()).join(', ');
+  return languages.map(languageName).join(', ');
 }
 
-/// The languages single-language models in the catalogue are for. Codes
-/// alone mislead: `uk` is Ukrainian.
+/// `en` as English, `en-US` as English (US).
+String languageName(String code) {
+  final [base, ...region] = code.split('-');
+  final name = _languageNames[base] ?? base.toUpperCase();
+  return region.isEmpty ? name : '$name (${region.join('-')})';
+}
+
+/// The languages of the models in the catalogue. Codes alone mislead: `uk`
+/// is Ukrainian.
 const _languageNames = {
+  'ab': 'Abkhaz',
+  'af': 'Afrikaans',
+  'am': 'Amharic',
   'ar': 'Arabic',
+  'as': 'Assamese',
+  'az': 'Azerbaijani',
+  'ba': 'Bashkir',
+  'be': 'Belarusian',
+  'bg': 'Bulgarian',
+  'bn': 'Bengali',
+  'bo': 'Tibetan',
+  'br': 'Breton',
+  'bs': 'Bosnian',
+  'ca': 'Catalan',
+  'ceb': 'Cebuano',
+  'cs': 'Czech',
+  'cy': 'Welsh',
+  'da': 'Danish',
   'de': 'German',
+  'el': 'Greek',
   'en': 'English',
+  'eo': 'Esperanto',
   'es': 'Spanish',
+  'et': 'Estonian',
+  'eu': 'Basque',
+  'fa': 'Persian',
+  'fi': 'Finnish',
+  'fil': 'Filipino',
+  'fo': 'Faroese',
   'fr': 'French',
+  'ga': 'Irish',
+  'gl': 'Galician',
+  'gn': 'Guarani',
+  'gu': 'Gujarati',
+  'gv': 'Manx',
+  'ha': 'Hausa',
+  'haw': 'Hawaiian',
+  'he': 'Hebrew',
+  'hi': 'Hindi',
+  'hr': 'Croatian',
+  'ht': 'Haitian Creole',
+  'hu': 'Hungarian',
+  'hy': 'Armenian',
+  'ia': 'Interlingua',
+  'id': 'Indonesian',
+  'is': 'Icelandic',
+  'it': 'Italian',
+  'iw': 'Hebrew',
   'ja': 'Japanese',
+  'jw': 'Javanese',
+  'ka': 'Georgian',
+  'kk': 'Kazakh',
+  'km': 'Khmer',
+  'kn': 'Kannada',
   'ko': 'Korean',
+  'ky': 'Kyrgyz',
+  'la': 'Latin',
+  'lb': 'Luxembourgish',
+  'ln': 'Lingala',
+  'lo': 'Lao',
+  'lt': 'Lithuanian',
+  'lv': 'Latvian',
+  'mg': 'Malagasy',
+  'mi': 'Maori',
+  'mk': 'Macedonian',
+  'ml': 'Malayalam',
+  'mn': 'Mongolian',
+  'mr': 'Marathi',
+  'ms': 'Malay',
+  'mt': 'Maltese',
+  'my': 'Burmese',
+  'nb': 'Norwegian Bokmål',
+  'ne': 'Nepali',
+  'nl': 'Dutch',
+  'nn': 'Norwegian Nynorsk',
+  'no': 'Norwegian',
+  'oc': 'Occitan',
+  'pa': 'Punjabi',
+  'pl': 'Polish',
+  'ps': 'Pashto',
+  'pt': 'Portuguese',
+  'ro': 'Romanian',
   'ru': 'Russian',
+  'sa': 'Sanskrit',
+  'sco': 'Scots',
+  'sd': 'Sindhi',
+  'si': 'Sinhala',
+  'sk': 'Slovak',
+  'sl': 'Slovenian',
+  'sn': 'Shona',
+  'so': 'Somali',
+  'sq': 'Albanian',
+  'sr': 'Serbian',
+  'su': 'Sundanese',
+  'sv': 'Swedish',
+  'sw': 'Swahili',
+  'ta': 'Tamil',
+  'te': 'Telugu',
+  'tg': 'Tajik',
+  'th': 'Thai',
+  'tk': 'Turkmen',
+  'tl': 'Tagalog',
+  'tr': 'Turkish',
+  'tt': 'Tatar',
   'uk': 'Ukrainian',
+  'ur': 'Urdu',
+  'uz': 'Uzbek',
   'vi': 'Vietnamese',
+  'war': 'Waray',
+  'yi': 'Yiddish',
+  'yo': 'Yoruba',
+  'yue': 'Cantonese',
   'zh': 'Chinese',
 };
 
-/// Remembers the chosen model across launches.
-abstract final class ModelChoice {
-  static Future<File> get _file async =>
-      File('${(await getApplicationSupportDirectory()).path}/model_choice');
+/// Remembers the chosen model and language across launches.
+abstract final class Choices {
+  static Future<File> _file(String name) async =>
+      File('${(await getApplicationSupportDirectory()).path}/$name');
 
-  static Future<ModelId?> load() async {
+  static Future<String?> _load(String name) async {
     try {
-      final value = (await (await _file).readAsString()).trim();
-      return value.isEmpty ? null : ModelId(value);
+      final value = (await (await _file(name)).readAsString()).trim();
+      return value.isEmpty ? null : value;
     } on FileSystemException {
       return null;
     }
   }
 
-  static Future<void> save(ModelId id) async =>
-      (await _file).writeAsString(id.value);
+  static Future<ModelId?> loadModel() async {
+    final value = await _load('model_choice');
+    return value == null ? null : ModelId(value);
+  }
+
+  static Future<void> saveModel(ModelId id) async =>
+      (await _file('model_choice')).writeAsString(id.value);
+
+  /// Null when the choice is left to the model.
+  static Future<String?> loadLanguage() => _load('language_choice');
+
+  static Future<void> saveLanguage(String? code) async =>
+      (await _file('language_choice')).writeAsString(code ?? '');
 }
