@@ -39,6 +39,16 @@ void main() {
     expect(moonshine.suggested, moonshine.sizes.first);
   });
 
+  test('every language in the catalogue has a name', () {
+    for (final d in catalog.available) {
+      for (final code in d.languages) {
+        final base = code.split('-').first;
+        expect(languageName(code), isNot(startsWith(base.toUpperCase())));
+      }
+    }
+    expect(languageName('en-US'), 'English (US)');
+  });
+
   test('sizes and languages read naturally', () {
     expect(formatBytes(89500000), '90 MB');
     expect(formatBytes(1200000000), '1.2 GB');

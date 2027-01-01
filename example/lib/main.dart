@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:transcribe_cpp/transcribe_cpp.dart';
 
 import 'background.dart';
+import 'language_page.dart';
 import 'models.dart';
 import 'models_page.dart';
 import 'screen.dart';
@@ -46,6 +47,10 @@ class DictationPage extends StatefulWidget {
 class _DictationPageState extends State<DictationPage> {
   ModelManager? _models;
   ModelId? _choice;
+
+  /// The language to transcribe in, or null to leave it to the model. Kept
+  /// when the model changes, and used again once a model has it.
+  String? _language;
   StreamSubscription<Object?>? _downloads;
 
   TranscribeSession? _session;
@@ -71,7 +76,8 @@ class _DictationPageState extends State<DictationPage> {
 
   Future<void> _init() async {
     final models = await ModelManager.open();
-    final saved = await ModelChoice.load();
+    final saved = await Choices.loadModel();
+    final language = await Choices.loadLanguage();
     if (!mounted) return;
     _downloads = models.installed.stream.listen(
       (all) =>
@@ -79,6 +85,7 @@ class _DictationPageState extends State<DictationPage> {
     );
     setState(() {
       _models = models;
+      _language = language;
       _choice = saved != null && models.catalog[saved] != null
           ? saved
           : recommended.first.id;
@@ -110,6 +117,10 @@ class _DictationPageState extends State<DictationPage> {
     SessionState.finishing => true,
     _ => false,
   };
+
+  /// [_language], if [model] has it.
+  String? _languageFor(ModelDescriptor model) =>
+      model.languages.contains(_language) ? _language : null;
 
   Future<TranscribeSession> _open(ModelId id) async {
     if (_session case final session? when _sessionModel == id) return session;
@@ -168,7 +179,7 @@ class _DictationPageState extends State<DictationPage> {
     try {
       final session = await _open(id);
       setState(() => _loading = false);
-      await session.start();
+      await session.start(language: _languageFor(_models!.catalog[id]!));
       await BackgroundListening.begin();
     } on StateError catch (e) {
       setState(
@@ -210,11 +221,25 @@ class _DictationPageState extends State<DictationPage> {
     );
     if (chosen == null || chosen == _choice) return;
     await _closeSession();
-    await ModelChoice.save(chosen);
+    await Choices.saveModel(chosen);
     setState(() {
       _choice = chosen;
       _error = null;
     });
+  }
+
+  Future<void> _chooseLanguage(ModelDescriptor model) async {
+    final chosen = await Navigator.of(context).push<LanguageChoice>(
+      MaterialPageRoute(
+        builder: (_) => LanguagePage(
+          languages: model.languages,
+          selected: _languageFor(model),
+        ),
+      ),
+    );
+    if (chosen == null) return;
+    await Choices.saveLanguage(chosen.code);
+    setState(() => _language = chosen.code);
   }
 
   String get _text => _paragraphs.join('\n\n');
@@ -273,6 +298,13 @@ class _DictationPageState extends State<DictationPage> {
                     onTap: _listening ? null : _chooseModel,
                   ),
                 ),
+                if (descriptor.languages.length > 1)
+                  _LanguageRow(
+                    language: _languageFor(descriptor),
+                    onTap: _listening
+                        ? null
+                        : () => _chooseLanguage(descriptor),
+                  ),
                 if (session != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -419,6 +451,31 @@ class _ModelCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The language in use, for a model with more than one.
+class _LanguageRow extends StatelessWidget {
+  const _LanguageRow({required this.language, required this.onTap});
+
+  final String? language;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: onTap,
+        icon: const Icon(Icons.translate, size: 18),
+        label: Text(
+          language == null
+              ? 'Language: automatic'
+              : 'Language: ${languageName(language!)}',
+        ),
+      ),
+    ),
+  );
 }
 
 /// The sentence being spoken, above the finished ones. Its words settle as
