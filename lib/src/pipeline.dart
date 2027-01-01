@@ -12,7 +12,8 @@ import 'transcript.dart';
 /// pipeline's plumbing — ordering, delivery, flush — can be tested without a
 /// model on disk, for the same reason [VadModel] exists for the endpointer.
 abstract interface class UtteranceDecoder {
-  Future<Transcript> transcribe(Float32List pcm);
+  /// [language] is a code the model advertises, or null for its own choice.
+  Future<Transcript> transcribe(Float32List pcm, {String? language});
 }
 
 /// A transcript for one endpointed utterance, with the timing that produced it.
@@ -91,10 +92,14 @@ class UtteranceResult {
 /// always live on the same isolate: a session runs the VAD on a reader
 /// isolate close to the microphone and only ships finished utterances here.
 class UtteranceTranscriber {
-  UtteranceTranscriber(this._decoder, {int stableAgreement = 2})
+  UtteranceTranscriber(this._decoder, {int stableAgreement = 2, this.language})
     : _stable = StablePrefix(agreement: stableAgreement);
 
   final UtteranceDecoder _decoder;
+
+  /// Passed with every decode, provisional and final alike, so live text and
+  /// the finished sentence are in the same language.
+  final String? language;
   final StablePrefix _stable;
   final SeamJoiner _seam = SeamJoiner();
   final _results = StreamController<UtteranceResult>.broadcast();
@@ -141,7 +146,10 @@ class UtteranceTranscriber {
     _tail = _tail.then((_) async {
       try {
         final clock = Stopwatch()..start();
-        final transcript = await _decoder.transcribe(utterance.audio);
+        final transcript = await _decoder.transcribe(
+          utterance.audio,
+          language: language,
+        );
         clock.stop();
         // Trim before commit: the trim must see the previous utterance's tail,
         // and the commit then makes this decode the left side of the next seam.

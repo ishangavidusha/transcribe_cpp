@@ -4,6 +4,17 @@ All notable changes to this package are documented here. This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while the version
 is below `1.0.0`, a `0.x.0` bump may break the API and a `0.x.y` bump may not.
 
+## Unreleased
+
+### Added
+
+- `language` on `start`, `transcribeStream`, `transcribe` and `replay` sets the
+  language being spoken, such as `es`. Models that detect the language do so
+  for every sentence and can get a short one wrong; setting it stops that. A
+  language the model does not have throws an `ArgumentError` up front. Leaving
+  it out works as before.
+- The example app has a language picker for models with more than one.
+
 ## 0.2.0 — 2026-12-13
 
 ### Changed

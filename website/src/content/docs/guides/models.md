@@ -22,7 +22,8 @@ languages.
 [transcribe.cpp's model catalogue](https://github.com/handy-computer/transcribe.cpp/tree/main/catalog).
 Real-world speech is harder; try a model with your own users' audio.
 
-Whisper detects the language by itself, and its accuracy varies a lot between
+Whisper detects the language by itself, but it is more reliable when you
+[tell it which one](../tuning/#language). Its accuracy varies a lot between
 languages: widely spoken European languages do well, others less so. If
 `whisper-base` struggles with yours, try `whisper-small` (163 MB at
 `Q4_K_M`).
