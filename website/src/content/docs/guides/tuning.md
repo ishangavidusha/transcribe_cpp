@@ -7,6 +7,24 @@ The defaults are tuned for dictation on a phone and are the right place to
 start. Change them when your users speak differently, for example in short
 commands or with long pauses mid-thought.
 
+## Language
+
+If your app knows which language is being spoken, say so:
+
+```dart
+await session.start(language: 'es');
+```
+
+`transcribeStream()`, `transcribe()` and `replay()` take it too. The codes a
+model accepts are in `ModelDescriptor.languages`. A code with a region, such as
+`es-MX`, falls back to its language, and a language the model does not have
+throws an `ArgumentError` before anything starts.
+
+Without it, Whisper and other models that detect the language do so again for
+every sentence. On a short or unclear sentence they can guess wrong and write
+it in another language. A few multilingual models, such as Canary, do not
+detect the language at all and assume English, so set it for those.
+
 ## When a sentence ends
 
 `EndpointerConfig` controls how the session splits speech into sentences. It

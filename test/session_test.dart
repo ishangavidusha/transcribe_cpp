@@ -37,11 +37,13 @@ final _oneUtterance = _script([(20, 0.0), (40, 0.9), (30, 0.0)]);
 class _FakeDecoder implements UtteranceDecoder {
   int calls = 0;
   Float32List? last;
+  final languages = <String?>[];
 
   @override
-  Future<Transcript> transcribe(Float32List pcm) async {
+  Future<Transcript> transcribe(Float32List pcm, {String? language}) async {
     calls++;
     last = pcm;
+    languages.add(language);
     final words = math.max(1, pcm.length ~/ (8 * vadWindowSamples));
     return Transcript(
       text: List.generate(words, (i) => 'w${i + 1}').join(' '),
@@ -106,7 +108,10 @@ void main() {
   late List<_FakeSource> pushed;
   Object? startError;
 
-  Future<TranscribeSession> open({List<double>? script}) {
+  Future<TranscribeSession> open({
+    List<double>? script,
+    List<String> languages = const [],
+  }) {
     decoder = _FakeDecoder();
     live = [];
     pushed = [];
@@ -114,6 +119,7 @@ void main() {
     return openSessionAt(
       'unused',
       decoder: decoder,
+      languages: languages,
       vadWeights: Uint8List(0),
       sources: SessionSources(
         live: (settings) async {
@@ -470,6 +476,77 @@ void main() {
     });
   });
 
+  group('language', () {
+    test('is left to the model unless set', () async {
+      final session = await open(languages: ['en', 'es']);
+      await session.replay(windows(90));
+      expect(decoder.languages, [null]);
+    });
+
+    test('goes with every decode of a run, live text included', () async {
+      final session = await open(languages: ['en', 'es']);
+      await session.start(language: 'es-MX');
+      for (var i = 0; i < 90; i++) {
+        live.single.feed(1);
+        await Future<void>.delayed(Duration.zero);
+      }
+      await session.stop();
+      expect(decoder.languages.length, greaterThan(1));
+      expect(decoder.languages.toSet(), {'es'});
+    });
+
+    test('reaches replay, pushed audio and single clips', () async {
+      final session = await open(languages: ['en', 'es']);
+      await session.replay(windows(90), language: 'en');
+      await session.transcribeStream(
+        Stream.value(windows(90)),
+        format: AudioFormat.engine,
+        provisionalInterval: Duration.zero,
+        language: 'es',
+      );
+      await session.transcribe(
+        windows(4),
+        format: AudioFormat.engine,
+        language: 'en',
+      );
+      expect(decoder.languages, ['en', 'es', 'en']);
+    });
+
+    test('does not carry over to the next run', () async {
+      final session = await open(languages: ['en', 'es']);
+      await session.replay(windows(90), language: 'es');
+      await session.replay(windows(90));
+      expect(decoder.languages, ['es', null]);
+    });
+
+    test('one the model lacks throws before anything starts', () async {
+      final session = await open(languages: ['en']);
+      expect(() => session.start(language: 'es'), throwsArgumentError);
+      expect(
+        () => session.replay(windows(9), language: 'es'),
+        throwsArgumentError,
+      );
+      expect(
+        () => session.transcribeStream(
+          const Stream.empty(),
+          format: AudioFormat.engine,
+          language: 'es',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => session.transcribe(
+          windows(4),
+          format: AudioFormat.engine,
+          language: 'es',
+        ),
+        throwsArgumentError,
+      );
+      expect(live, isEmpty);
+      expect(session.state.value, SessionState.idle);
+    });
+  });
+
   test('dispose stops, closes the streams, and refuses further use', () async {
     final session = await open();
     await session.start();
@@ -494,6 +571,6 @@ void main() {
 
 class _FailingDecoder implements UtteranceDecoder {
   @override
-  Future<Transcript> transcribe(Float32List pcm) async =>
+  Future<Transcript> transcribe(Float32List pcm, {String? language}) async =>
       throw const FormatException('bad token');
 }

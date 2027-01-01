@@ -81,6 +81,21 @@ class Model {
 
   String get variant => _str(bindings.transcribe_model_variant_string(_ptr));
 
+  /// The languages the model advertises, in the spellings
+  /// `transcribe_run_params.language` takes. Empty when it does not say.
+  List<String> get languages => using((arena) {
+    final caps = arena<transcribe_capabilities>();
+    bindings.transcribe_capabilities_init(caps);
+    _check(
+      bindings.transcribe_model_get_capabilities(pointer, caps),
+      'transcribe_model_get_capabilities',
+    );
+    return [
+      for (var i = 0; i < caps.ref.n_languages; i++)
+        _str(caps.ref.languages[i]),
+    ];
+  });
+
   Session createSession({int threads = 0}) {
     return using((arena) {
       final params = arena<transcribe_session_params>();
@@ -124,10 +139,13 @@ class Session {
   /// resampler by design, so converting the microphone's native rate is the
   /// caller's job.
   ///
+  /// [language] is one of [Model.languages], or null for the model's own
+  /// choice. Anything else fails the run.
+  ///
   /// A truncated or aborted run still returns a [Transcript]: those two
   /// statuses preserve partial output, and the corresponding flags are set on
   /// the result rather than thrown. Every other non-OK status throws.
-  Transcript run(Float32List pcm) {
+  Transcript run(Float32List pcm, {String? language}) {
     if (pcm.isEmpty) {
       throw ArgumentError.value(pcm, 'pcm', 'must contain at least one sample');
     }
@@ -139,6 +157,11 @@ class Session {
       final status = using((arena) {
         final params = arena<transcribe_run_params>();
         bindings.transcribe_run_params_init(params);
+        if (language != null) {
+          params.ref.language = language
+              .toNativeUtf8(allocator: arena)
+              .cast<Char>();
+        }
         return bindings.transcribe_run(pointer, buffer, pcm.length, params);
       });
 

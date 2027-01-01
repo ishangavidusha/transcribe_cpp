@@ -13,6 +13,7 @@ import 'transcript.dart';
 enum _Op {
   load,
   info,
+  languages,
   background,
   run,
   streamBegin,
@@ -88,6 +89,10 @@ class Transcriber implements UtteranceDecoder {
   /// most common reason on-device numbers disappoint.
   Future<ModelInfo> info() async => await _send(_Op.info) as ModelInfo;
 
+  /// The languages the loaded model advertises. See [Model.languages].
+  Future<List<String>> languages() async =>
+      await _send(_Op.languages) as List<String>;
+
   /// Tells the worker whether the app is in the background.
   ///
   /// iOS refuses GPU work from a background app, and a refused Metal command
@@ -100,8 +105,8 @@ class Transcriber implements UtteranceDecoder {
 
   /// Transcribes one clip of mono float32 16 kHz PCM.
   @override
-  Future<Transcript> transcribe(Float32List pcm) async =>
-      await _send(_Op.run, pcm) as Transcript;
+  Future<Transcript> transcribe(Float32List pcm, {String? language}) async =>
+      await _send(_Op.run, (pcm, language)) as Transcript;
 
   /// Opens a streaming session. Only one may be active at a time — an open
   /// stream holds the model's compute lease.
@@ -253,17 +258,20 @@ void _workerMain(_Boot boot) {
             variant: model!.variant,
           );
 
+        case _Op.languages:
+          value = model!.languages;
+
         case _Op.run:
-          final pcm = request.arg! as Float32List;
+          final (pcm, language) = request.arg! as (Float32List, String?);
           try {
-            value = session!.run(pcm);
+            value = session!.run(pcm, language: language);
           } on TranscribeException catch (e) {
             // The engine's documented recovery for a backend failure: reload
             // on the CPU and retry. This catches the decode that was already
             // on the GPU when the app went to the background.
             if (e.status != TranscribeStatus.backend || forcedCpu) rethrow;
             reload(cpu: true);
-            value = session!.run(pcm);
+            value = session!.run(pcm, language: language);
           }
 
         case _Op.streamBegin:

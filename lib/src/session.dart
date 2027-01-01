@@ -9,6 +9,7 @@ import 'activity.dart' as activity;
 import 'audio_format.dart';
 import 'capture.dart';
 import 'endpointer.dart';
+import 'language.dart';
 import 'live.dart';
 import 'model_manager.dart';
 import 'normalizer.dart';
@@ -101,6 +102,7 @@ final class TranscribeSession {
     this._weights,
     this._sources,
     this.modelInfo,
+    this._languages,
     this._release,
   );
 
@@ -122,6 +124,7 @@ final class TranscribeSession {
   final UtteranceDecoder _decoder;
   final Uint8List _weights;
   final SessionSources _sources;
+  final List<String> _languages;
   final Future<void> Function() _release;
 
   /// What the engine loaded, including the backend it is running on. A GPU
@@ -188,6 +191,14 @@ final class TranscribeSession {
   /// [Duration.zero] turns live text off. [stableAgreement] is how many
   /// consecutive decodes must agree on a word before it shows.
   ///
+  /// [language] is the language being spoken, as a code from
+  /// [ModelDescriptor.languages] such as `en`; a region (`en-US`) is accepted
+  /// and falls back to its language. Set it when the app knows. Left null, a
+  /// model that detects the language does so again for every sentence, and on
+  /// a short or unclear one it can guess wrong and write another language; a
+  /// model that does not detect assumes one, usually English. A language the
+  /// model does not have throws [ArgumentError].
+  ///
   /// [recordTo] writes the raw microphone audio to a WAV as it arrives, for
   /// [replay] to run again later under other settings.
   Future<void> start({
@@ -196,9 +207,11 @@ final class TranscribeSession {
     bool voiceProcessing = false,
     Duration provisionalInterval = const Duration(milliseconds: 350),
     int stableAgreement = 2,
+    String? language,
     String? recordTo,
   }) {
     _checkIdle();
+    final spoken = resolveLanguage(language, _languages);
     _state.value = SessionState.starting;
     _text.value = const LiveText();
     final settings = ReaderSettings(
@@ -212,7 +225,7 @@ final class TranscribeSession {
     return _starting = () async {
       try {
         final source = await _sources.live(settings);
-        _begin(source, stableAgreement);
+        _begin(source, stableAgreement, spoken);
         _state.value = SessionState.listening;
       } catch (_) {
         _state.value = SessionState.idle;
@@ -248,13 +261,17 @@ final class TranscribeSession {
   /// Audio is fed as fast as the reader can take it, so live text, whose
   /// pacing depends on real time, is off. Segmentation and transcripts match
   /// what the same audio produces live.
+  ///
+  /// [language] is [start]'s.
   Future<void> replay(
     Float32List audio, {
     EndpointerConfig endpointer = const EndpointerConfig(),
     NormalizerConfig? normalizer = const NormalizerConfig(),
     int stableAgreement = 2,
+    String? language,
   }) async {
     _checkIdle();
+    final spoken = resolveLanguage(language, _languages);
     _state.value = SessionState.replaying;
     _text.value = const LiveText();
     final settings = ReaderSettings(
@@ -271,7 +288,7 @@ final class TranscribeSession {
       _state.value = SessionState.idle;
       rethrow;
     }
-    await _finish(_begin(source, stableAgreement));
+    await _finish(_begin(source, stableAgreement, spoken));
   }
 
   /// Transcribes the app's own audio as it arrives, through the same voice
@@ -299,8 +316,10 @@ final class TranscribeSession {
     NormalizerConfig? normalizer = const NormalizerConfig(),
     Duration provisionalInterval = const Duration(milliseconds: 350),
     int stableAgreement = 2,
+    String? language,
   }) async {
     _checkIdle();
+    final spoken = resolveLanguage(language, _languages);
     AudioConverter.check(format);
     _state.value = SessionState.listening;
     _text.value = const LiveText();
@@ -318,7 +337,7 @@ final class TranscribeSession {
       _state.value = SessionState.idle;
       rethrow;
     }
-    await _finish(_begin(source, stableAgreement));
+    await _finish(_begin(source, stableAgreement, spoken));
     final error = source.error;
     if (error != null) Error.throwWithStackTrace(error.$1, error.$2);
   }
@@ -337,16 +356,19 @@ final class TranscribeSession {
   /// [transcribeStream], which splits it at pauses.
   ///
   /// Can be called while a run is going; decodes take turns on the model.
+  /// [language] is [start]'s, and applies to this clip only.
   Future<Transcript> transcribe(
     TypedData audio, {
     required AudioFormat format,
+    String? language,
   }) async {
     if (_disposed) throw StateError('TranscribeSession has been disposed');
     AudioConverter.check(format);
+    final spoken = resolveLanguage(language, _languages);
     final pcm = format == AudioFormat.engine && audio is Float32List
         ? audio
         : await Isolate.run(() => AudioConverter.convertAll(audio, format));
-    return _decoder.transcribe(pcm);
+    return _decoder.transcribe(pcm, language: spoken);
   }
 
   /// Stops anything running and releases the model. The [Live] values keep
@@ -372,11 +394,12 @@ final class TranscribeSession {
     }
   }
 
-  _Run _begin(ReaderSource source, int stableAgreement) {
+  _Run _begin(ReaderSource source, int stableAgreement, String? language) {
     activity.activeSessions++;
     final transcriber = UtteranceTranscriber(
       _decoder,
       stableAgreement: stableAgreement,
+      language: language,
     );
     final run = _Run(source, transcriber);
     _run = run;
@@ -554,6 +577,7 @@ Future<TranscribeSession> openSessionAt(
   int threads = 0,
   UtteranceDecoder? decoder,
   ModelInfo? modelInfo,
+  List<String> languages = const [],
   Uint8List? vadWeights,
   SessionSources sources = SessionSources.platform,
 }) async {
@@ -564,6 +588,7 @@ Future<TranscribeSession> openSessionAt(
       weights,
       sources,
       modelInfo ?? const ModelInfo(backend: '', architecture: '', variant: ''),
+      languages,
       () async {},
     );
   }
@@ -581,6 +606,7 @@ Future<TranscribeSession> openSessionAt(
     weights,
     sources,
     await transcriber.info(),
+    await transcriber.languages(),
     () {
       lifecycle?.dispose();
       return transcriber.dispose();

@@ -26,7 +26,7 @@ class _FakeDecoder implements UtteranceDecoder {
   final calls = <int>[];
 
   @override
-  Future<Transcript> transcribe(Float32List pcm) async {
+  Future<Transcript> transcribe(Float32List pcm, {String? language}) async {
     await Future<void>.delayed(const Duration(milliseconds: 5));
     calls.add(pcm.length);
     return Transcript(
@@ -49,7 +49,7 @@ class _ScriptedDecoder implements UtteranceDecoder {
   int index = 0;
 
   @override
-  Future<Transcript> transcribe(Float32List pcm) async {
+  Future<Transcript> transcribe(Float32List pcm, {String? language}) async {
     await Future<void>.delayed(const Duration(milliseconds: 5));
     return Transcript(
       text: lines[index++],
@@ -163,11 +163,10 @@ void main() {
         await transcriber.drain();
         await subscription.cancel();
 
-        expect(
-          decoder.calls,
-          [100, 400],
-          reason: 'only the first provisional and the final were decoded',
-        );
+        expect(decoder.calls, [
+          100,
+          400,
+        ], reason: 'only the first provisional and the final were decoded');
         expect(got.map((r) => r.isFinal), [false, true]);
       },
     );
@@ -259,7 +258,7 @@ void main() {
 
 class _ThrowingDecoder implements UtteranceDecoder {
   @override
-  Future<Transcript> transcribe(Float32List pcm) async {
+  Future<Transcript> transcribe(Float32List pcm, {String? language}) async {
     await Future<void>.delayed(const Duration(milliseconds: 1));
     throw StateError('decode failed');
   }
