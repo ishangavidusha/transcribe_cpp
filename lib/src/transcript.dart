@@ -107,6 +107,20 @@ class Transcript {
   String toString() => text;
 }
 
+/// Kept off [Transcript] itself so it is not part of the public API.
+extension TranscriptWithoutText on Transcript {
+  /// The same run with nothing heard.
+  Transcript withoutText() => Transcript(
+    text: '',
+    segments: const [],
+    words: const [],
+    tokens: const [],
+    detectedLanguage: detectedLanguage,
+    wasTruncated: wasTruncated,
+    wasAborted: wasAborted,
+  );
+}
+
 /// The UI-facing view of an in-flight stream (`transcribe_stream_get_text`).
 class StreamText {
   const StreamText({

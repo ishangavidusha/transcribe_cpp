@@ -6,6 +6,7 @@ import 'package:ffi/ffi.dart';
 import 'bindings.g.dart';
 import 'library.dart';
 import 'native_string.dart';
+import 'silence_guard.dart';
 import 'status.dart';
 import 'transcript.dart';
 
@@ -142,6 +143,9 @@ class Session {
   /// [language] is one of [Model.languages], or null for the model's own
   /// choice. Anything else fails the run.
   ///
+  /// A short clip that Whisper itself rates as holding no speech comes back
+  /// empty instead of with the phrase it made up; see [SilenceGuard].
+  ///
   /// A truncated or aborted run still returns a [Transcript]: those two
   /// statuses preserve partial output, and the corresponding flags are set on
   /// the result rather than thrown. Every other non-OK status throws.
@@ -170,11 +174,34 @@ class Session {
           !mapped.hasPartialResult) {
         _check(status, 'transcribe_run');
       }
-      return readTranscript();
+      final transcript = readTranscript();
+      final silent = SilenceGuard.isSilence(
+        clip: Duration(microseconds: pcm.length * 1000000 ~/ 16000),
+        noSpeech: _noSpeech(),
+      );
+      return silent ? transcript.withoutText() : transcript;
     } finally {
       malloc.free(buffer);
     }
   }
+
+  /// The no-speech probability of each window of the last run, or empty when
+  /// the model is not a Whisper.
+  List<double> _noSpeech() => using((arena) {
+    final trace = arena<transcribe_whisper_chunk_trace>();
+    final count = bindings.transcribe_get_whisper_chunk_count(pointer);
+    return [
+      for (var i = 0; i < count; i++)
+        () {
+          bindings.transcribe_whisper_chunk_trace_init(trace);
+          _check(
+            bindings.transcribe_get_whisper_chunk_trace(pointer, i, trace),
+            'transcribe_get_whisper_chunk_trace',
+          );
+          return trace.ref.no_speech_prob;
+        }(),
+    ];
+  });
 
   /// Copies the session's current result into owned Dart objects.
   Transcript readTranscript() {
