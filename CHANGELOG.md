@@ -4,7 +4,7 @@ All notable changes to this package are documented here. This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while the version
 is below `1.0.0`, a `0.x.0` bump may break the API and a `0.x.y` bump may not.
 
-## Unreleased
+## 0.3.0 — 2027-01-01
 
 ### Added
 
